@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="برجر لحم بلدي">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe8d4"/>
+      <stop offset="1" stop-color="#f3bd8c"/>
+    </linearGradient>
+    <linearGradient id="bun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2b95f"/>
+      <stop offset="1" stop-color="#d98b2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="665" cy="125" r="135" fill="#fff" opacity=".28"/>
+  <circle cx="115" cy="495" r="165" fill="#fff" opacity=".16"/>
+  <ellipse cx="400" cy="505" rx="250" ry="34" fill="#7d3f16" opacity=".16"/>
+  <path d="M245 300c0-82 69-140 155-140s155 58 155 140z" fill="url(#bun)"/>
+  <path d="M245 300c0 26 21 40 48 40h214c27 0 48-14 48-40z" fill="#e0a044"/>
+  <g fill="#fff3d7">
+    <ellipse cx="340" cy="222" rx="8" ry="5"/>
+    <ellipse cx="400" cy="205" rx="8" ry="5"/>
+    <ellipse cx="460" cy="224" rx="8" ry="5"/>
+    <ellipse cx="300" cy="262" rx="7" ry="5"/>
+    <ellipse cx="500" cy="262" rx="7" ry="5"/>
+  </g>
+  <path d="M235 332c20-24 42 4 62-14s42 20 66 2 44 18 70 0 46 14 68-4 34 0 54 10l-8 28c-46 14-98 8-152 8s-116 2-160-8z" fill="#7fae45"/>
+  <path d="M255 360c40-18 80 14 124-2s80 10 120-4 50 6 62 10l-4 18c-58 10-112 4-168 6s-98 2-136-8z" fill="#e05d3f"/>
+  <rect x="245" y="374" width="310" height="24" rx="12" fill="#f5cf5e"/>
+  <path d="M245 392h310v8c-30 16-62 2-96 10s-72-2-106 0-70 6-108-6z" fill="#f0b93c"/>
+  <rect x="248" y="400" width="304" height="58" rx="28" fill="#6b3a22"/>
+  <rect x="248" y="408" width="304" height="14" rx="7" fill="#8a5133" opacity=".7"/>
+  <path d="M250 462h300c22 0 38 14 38 30 0 18-16 28-40 28H252c-24 0-40-10-40-28 0-16 16-30 38-30z" fill="#d98b2e"/>
+  <path d="M250 472h300c14 0 24 7 24 16H226c0-9 10-16 24-16z" fill="#f2b95f"/>
+  <g fill="#fff" opacity=".8">
+    <circle cx="280" cy="342" r="4"/>
+    <circle cx="520" cy="338" r="3"/>
+    <circle cx="205" cy="440" r="3"/>
+  </g>
+  <path d="M590 420c30-14 54-4 62 16-22 18-52 12-62-16z" fill="#7fa544" opacity=".8"/>
+</svg>

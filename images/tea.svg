@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="شاي بالنعناع">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaf2da"/>
+      <stop offset="1" stop-color="#c6dba7"/>
+    </linearGradient>
+    <linearGradient id="tea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d68a2e"/>
+      <stop offset="1" stop-color="#a95c14"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="150" cy="110" r="130" fill="#fff" opacity=".25"/>
+  <circle cx="690" cy="520" r="160" fill="#fff" opacity=".16"/>
+  <ellipse cx="400" cy="495" rx="215" ry="30" fill="#4d5c2c" opacity=".14"/>
+  <ellipse cx="400" cy="480" rx="190" ry="24" fill="#fdfbf2"/>
+  <path d="M315 235h170l-25 225c-2 18-24 33-60 33s-58-15-60-33z" fill="#fff" opacity=".55"/>
+  <path d="M325 275h150l-20 183c-2 14-22 26-55 26s-53-12-55-26z" fill="url(#tea)"/>
+  <ellipse cx="400" cy="235" rx="85" ry="18" fill="#f4f1e4"/>
+  <ellipse cx="400" cy="238" rx="74" ry="12" fill="#c47a25"/>
+  <g fill="#3f7d34">
+    <path d="M372 226c-34-38-6-70 22-52 20 13 12 38-22 52z"/>
+    <path d="M424 218c28-40 62-22 48 6-9 19-32 18-48-6z" opacity=".9"/>
+    <path d="M398 210c-8-30 26-42 32-14 3 17-12 24-32 14z" opacity=".75"/>
+  </g>
+  <path d="M365 200c-12-26 8-38-2-62M408 195c-12-26 8-38-2-62M450 202c-12-26 8-38-2-62" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".7"/>
+  <g fill="#f6e6b0" opacity=".9">
+    <circle cx="345" cy="330" r="5"/>
+    <circle cx="452" cy="360" r="4"/>
+    <circle cx="380" cy="420" r="4"/>
+  </g>
+  <path d="M610 400c34-8 58 8 62 34-26 18-58 8-62-34z" fill="#8fbb63" opacity=".8"/>
+  <path d="M610 400c8 16 18 28 40 32" fill="none" stroke="#5f8f3f" stroke-width="4" opacity=".6"/>
+</svg>

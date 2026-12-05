@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="كيك شوكولاتة">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7e7ee"/>
+      <stop offset="1" stop-color="#dcbdcf"/>
+    </linearGradient>
+    <linearGradient id="cake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6d4434"/>
+      <stop offset="1" stop-color="#4a2b20"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="125" r="135" fill="#fff" opacity=".32"/>
+  <circle cx="130" cy="500" r="155" fill="#fff" opacity=".2"/>
+  <ellipse cx="400" cy="500" rx="240" ry="34" fill="#4d2533" opacity=".16"/>
+  <ellipse cx="400" cy="485" rx="215" ry="28" fill="#fffaf6"/>
+  <path d="M270 250h260v190c0 30-58 54-130 54s-130-24-130-54z" fill="#f6e5d8"/>
+  <path d="M270 270h260v34H270z" fill="#8a5a3f"/>
+  <path d="M270 330h260v32H270z" fill="#5b3527"/>
+  <path d="M270 390h260v30H270z" fill="#8a5a3f"/>
+  <path d="M270 250h260v52c-22 18-48-6-72 10s-52-2-76 12-44 6-62-2-36 2-50 6z" fill="#3f241b"/>
+  <path d="M270 250c0-14 12-24 30-24h200c18 0 30 10 30 24z" fill="#2e1a14"/>
+  <g fill="#f6e5d8">
+    <ellipse cx="340" cy="300" rx="9" ry="7"/>
+    <ellipse cx="420" cy="300" rx="9" ry="7"/>
+    <ellipse cx="480" cy="300" rx="9" ry="7"/>
+  </g>
+  <circle cx="400" cy="208" r="26" fill="#c9313f"/>
+  <path d="M400 184c2-18 14-28 30-30-2 18-12 28-30 30z" fill="#5f8f3e"/>
+  <path d="M400 184c-10-14-24-18-38-12 10 12 22 18 38 12z" fill="#79a94e"/>
+  <path d="M330 250c-2 28 18 40 34 34" fill="none" stroke="#5b3527" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  <path d="M480 250c4 40-18 50-38 44" fill="none" stroke="#5b3527" stroke-width="12" stroke-linecap="round" opacity=".4"/>
+  <g fill="#5b3527" opacity=".55">
+    <circle cx="310" cy="450" r="5"/>
+    <circle cx="500" cy="446" r="4"/>
+  </g>
+</svg>

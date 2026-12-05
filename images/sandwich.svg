@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="ساندويش دجاج مشوي">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf1d6"/>
+      <stop offset="1" stop-color="#eed3a0"/>
+    </linearGradient>
+    <linearGradient id="toast" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6d493"/>
+      <stop offset="1" stop-color="#d99f52"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="670" cy="130" r="130" fill="#fff" opacity=".28"/>
+  <circle cx="120" cy="500" r="160" fill="#fff" opacity=".16"/>
+  <ellipse cx="410" cy="480" rx="260" ry="34" fill="#8a5a1f" opacity=".14"/>
+  <rect x="150" y="440" width="500" height="36" rx="18" fill="#c68f4d"/>
+  <rect x="170" y="428" width="460" height="22" rx="11" fill="#dcae72" opacity=".9"/>
+  <g transform="rotate(-8 330 330)">
+    <path d="M250 430L390 205l150 225z" fill="#c98c3f"/>
+    <path d="M268 418L390 222l132 196z" fill="url(#toast)"/>
+    <path d="M290 375c55-25 105-25 158-2l14 22c-62-24-118-24-180 2z" fill="#8fb64e"/>
+    <path d="M298 352c52-20 100-20 150 0l6 14c-54-20-108-20-160 0z" fill="#e06a4a"/>
+    <path d="M311 330c40-14 78-14 116 2l-6 12c-34-14-70-14-104 0z" fill="#f3e0b6"/>
+    <path d="M306 392c50-18 96-16 142 6l10 18c-54-22-104-24-160-4z" fill="#b9702e" opacity=".9"/>
+    <path d="M330 306l42-64 30 44 22-34 34 62z" fill="#f9e7bf" opacity=".55"/>
+  </g>
+  <g transform="rotate(10 545 300)">
+    <path d="M470 420l110-180 110 180z" fill="#c98c3f"/>
+    <path d="M490 408l90-150 92 150z" fill="url(#toast)"/>
+    <path d="M512 372c36-16 72-14 104 2l10 18c-42-18-82-18-124 0z" fill="#8fb64e"/>
+    <path d="M522 350c30-12 60-10 88 2l4 12c-32-12-64-12-96 0z" fill="#e06a4a"/>
+    <path d="M535 330c22-8 44-8 64 0l-4 10c-20-8-40-8-58 0z" fill="#f3e0b6"/>
+  </g>
+  <g fill="#7fa544">
+    <ellipse cx="235" cy="465" rx="42" ry="14" transform="rotate(-18 235 465)"/>
+    <ellipse cx="600" cy="460" rx="46" ry="15" transform="rotate(14 600 460)" opacity=".85"/>
+  </g>
+  <g fill="#fff" opacity=".65">
+    <circle cx="420" cy="250" r="4"/>
+    <circle cx="560" cy="280" r="3"/>
+  </g>
+</svg>

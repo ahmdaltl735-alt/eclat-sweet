@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="قهوة عربية">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8e7cf"/>
+      <stop offset="1" stop-color="#e5bd90"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#e9dbc9"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="120" r="150" fill="#fff" opacity=".22"/>
+  <circle cx="110" cy="520" r="170" fill="#fff" opacity=".14"/>
+  <ellipse cx="400" cy="480" rx="230" ry="36" fill="#7a4a24" opacity=".16"/>
+  <ellipse cx="400" cy="462" rx="205" ry="30" fill="#fffaf2"/>
+  <path d="M250 300c0 95 45 155 150 155s150-60 150-155z" fill="url(#cup)"/>
+  <path d="M250 300h300" stroke="#d8c5ad" stroke-width="6"/>
+  <ellipse cx="400" cy="300" rx="150" ry="28" fill="#fffaf2"/>
+  <ellipse cx="400" cy="300" rx="128" ry="20" fill="#6b3f22"/>
+  <ellipse cx="400" cy="296" rx="100" ry="12" fill="#8a5430" opacity=".55"/>
+  <path d="M550 330c55-6 78 40 40 70-16 13-36 10-48 2" fill="none" stroke="#e0cdb6" stroke-width="22" stroke-linecap="round"/>
+  <path d="M355 255c-14-22 10-32-2-54M400 250c-14-22 10-32-2-54M445 255c-14-22 10-32-2-54" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity=".65"/>
+  <g fill="#5a3320">
+    <ellipse cx="195" cy="430" rx="18" ry="26" transform="rotate(-25 195 430)"/>
+    <ellipse cx="195" cy="430" rx="18" ry="26" transform="rotate(25 195 430)" opacity=".55"/>
+    <ellipse cx="605" cy="415" rx="16" ry="24" transform="rotate(30 605 415)"/>
+    <ellipse cx="605" cy="415" rx="16" ry="24" transform="rotate(-20 605 415)" opacity=".55"/>
+  </g>
+  <path d="M636 430c40 8 60 40 46 66" fill="none" stroke="#5a3320" stroke-width="6" opacity=".35" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbf6ee">
+  <meta name="description" content="صفحة طلبات سريعة — اختار أصنافك، أضفها للسلة، وأرسل طلبك مباشرة عبر واتساب.">
+  <title>مطعم الذوق — اطلب عبر واتساب</title>
+
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- أيقونات -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <symbol id="i-cloche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 17h18"/><path d="M5 17a7 7 0 0 1 14 0"/><path d="M12 7V5"/><path d="M2.5 21h19"/>
+    </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.5 7.5h13l-1.1 12.1a1.6 1.6 0 0 1-1.6 1.4H8.2a1.6 1.6 0 0 1-1.6-1.4L5.5 7.5Z"/>
+      <path d="M9 10V6.4a3 3 0 0 1 6 0V10"/>
+    </symbol>
+    <symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.18-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.01-1.04 2.48 0 1.46 1.07 2.87 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.3.18-1.42-.08-.12-.28-.2-.57-.35"/>
+      <path d="M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.43 9.89-9.88 9.89M20.46 3.49A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.17-1.24-6.16-3.48-8.41"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M5 12h14"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M6 6l12 12M18 6L6 18"/>
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M13.5 8.5l2 2"/>
+    </symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 15l6-6 6 6"/>
+    </symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 9l6 6 6-6"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 12.5l5 5L20 6.5"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>
+    </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>
+    </symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/>
+    </symbol>
+    <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>
+    </symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2l1.8 5.8L20 9.6l-5.5 3.1L13 19l-3-5.6-6-.8 4.4-4.1L6.8 4 12 2Z" opacity=".9"/>
+    </symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 12H5M11 6l-6 6 6 6"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/>
+    </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8"/><path d="M17 8l4 4-4 4M21 12H10"/>
+    </symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+    </symbol>
+  </svg>
+
+  <a class="skip-link" href="#menu">تخطَّ إلى القائمة</a>
+
+  <!-- الهيدر -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark"><svg><use href="#i-cloche"/></svg></span>
+        <span class="brand-text">
+          <strong data-store-name>مطعم الذوق</strong>
+          <small data-store-tagline>أطباق طازجة تُحضَّر بمحبة</small>
+        </span>
+      </a>
+      <nav class="header-actions" aria-label="أدوات الصفحة">
+        <a class="btn btn-ghost header-wa" data-wa-link href="#" target="_blank" rel="noopener">
+          <svg><use href="#i-wa"/></svg>
+          <span>واتساب</span>
+        </a>
+        <button class="btn btn-primary cart-btn" id="cartBtn" type="button" aria-label="فتح السلة">
+          <svg><use href="#i-bag"/></svg>
+          <span class="cart-btn-label">السلة</span>
+          <span class="cart-count" id="cartCount" hidden>0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- الواجهة -->
+    <section class="hero">
+      <div class="hero-glow hero-glow-1"></div>
+      <div class="hero-glow hero-glow-2"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow"><svg><use href="#i-spark"/></svg> اطلب مباشرة عبر واتساب</span>
+          <h1>من قلب المطبخ<br><em data-store-name>مطعم الذوق</em></h1>
+          <p class="hero-desc" data-store-tagline>أطباق طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.</p>
+          <div class="hero-actions">
+            <a href="#menu" class="btn btn-primary btn-lg">تصفح القائمة <svg><use href="#i-arrow-left"/></svg></a>
+            <a class="btn btn-ghost btn-lg" data-wa-link href="#" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg> تواصل معنا</a>
+          </div>
+          <ul class="hero-points">
+            <li><span><svg><use href="#i-check"/></svg></span> اضغط على الصنف لينضاف للسلة</li>
+            <li><span><svg><use href="#i-check"/></svg></span> أضف أكثر من صنف بكميات مختلفة</li>
+            <li><span><svg><use href="#i-check"/></svg></span> أرسل الطلب بضغطة واحدة</li>
+          </ul>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-blob"></div>
+          <div class="art-card art-card-1"><img src="images/burger.svg" alt=""></div>
+          <div class="art-card art-card-2"><img src="images/coffee.svg" alt=""></div>
+          <div class="art-card art-card-3"><img src="images/kunafa.svg" alt=""></div>
+          <div class="art-badge art-badge-top">
+            <span class="art-badge-icon"><svg><use href="#i-wa"/></svg></span>
+            <span><strong>طلبك يوصلنا</strong><small>مباشرة على واتساب</small></span>
+          </div>
+          <div class="art-badge art-badge-bottom">
+            <span class="live-dot"></span>
+            <span data-store-hours>يومياً من 10 صباحاً حتى 11 مساءً</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- القائمة -->
+    <section class="menu-section" id="menu">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <span class="section-eyebrow">قائمتنا</span>
+            <h2>اختار اللي يعجبك</h2>
+            <p>اضغط على أي صنف لينضاف للسلة، وحدّد الكمية اللي بدك إياها.</p>
+          </div>
+          <label class="search-box">
+            <svg><use href="#i-search"/></svg>
+            <input type="search" id="searchInput" placeholder="دوّر على صنف..." autocomplete="off" aria-label="بحث في القائمة">
+          </label>
+        </div>
+
+        <div class="chips" id="categoryChips" role="tablist" aria-label="أقسام القائمة"></div>
+        <div class="product-grid" id="productGrid"></div>
+
+        <div class="empty-state" id="menuEmpty" hidden>
+          <div class="empty-icon"><svg><use href="#i-search"/></svg></div>
+          <h3>ما لقينا نتائج</h3>
+          <p>جرّب كلمة ثانية أو اختار قسم مختلف.</p>
+          <button class="btn btn-outline" type="button" id="clearFilters">عرض كل الأصناف</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- خطوات الطلب -->
+    <section class="steps-section">
+      <div class="container">
+        <div class="section-head center">
+          <div class="section-head-copy">
+            <span class="section-eyebrow light">أسهل من هيك ما في</span>
+            <h2>اطلب في 3 خطوات</h2>
+            <p>بدون تسجيل، بدون تطبيق — كل شي من متصفحك.</p>
+          </div>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">1</span>
+            <h3>اختار أصنافك</h3>
+            <p>اضغط على أي منتج لينضاف للسلة، وكمّل اختياراتك.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">2</span>
+            <h3>راجع سلتك</h3>
+            <p>عدّل الكميات أو احذف أي صنف قبل ما تأكد الطلب.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">3</span>
+            <h3>أرسل على واتساب</h3>
+            <p>تفتح رسالة جاهزة فيها طلبك وإجماليه، وتضغط إرسال.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- الفوتر -->
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark"><svg><use href="#i-cloche"/></svg></span>
+          <span class="brand-text"><strong data-store-name>مطعم الذوق</strong></span>
+        </div>
+        <p data-store-tagline>أطباق طازجة تُحضَّر بمحبة.</p>
+        <a class="btn btn-wa" data-wa-link href="#" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg> اطلب عبر واتساب</a>
+      </div>
+
+      <div class="footer-col">
+        <h4>تواصل معنا</h4>
+        <a class="footer-link" data-wa-link href="#" target="_blank" rel="noopener">
+          <svg><use href="#i-wa"/></svg>
+          <span dir="ltr" data-phone-display>+970 597 828 032</span>
+        </a>
+        <p class="footer-line"><svg><use href="#i-clock"/></svg><span data-store-hours>يومياً من 10 صباحاً حتى 11 مساءً</span></p>
+        <p class="footer-line"><svg><use href="#i-pin"/></svg><span data-store-note>الأسعار شاملة الضريبة</span></p>
+      </div>
+
+      <div class="footer-col">
+        <h4>إدارة المتجر</h4>
+        <button class="footer-link" type="button" data-admin-open>
+          <svg><use href="#i-lock"/></svg>
+          <span>دخول المدير</span>
+        </button>
+        <p class="footer-hint">من هنا تعدّل الأسعار، الأسماء، الصور وتضيف أصنافاً جديدة.</p>
+      </div>
+    </div>
+    <div class="footer-bottom container">
+      <p>© <span id="year">2026</span> <span data-store-name>مطعم الذوق</span> · جميع الحقوق محفوظة</p>
+      <p class="made">صُنع بحب <span aria-hidden="true">♥</span></p>
+    </div>
+  </footer>
+
+  <!-- شريط السلة السفلي (موبايل) -->
+  <button class="cart-bar" id="cartBar" type="button" hidden>
+    <span class="cart-bar-icon">
+      <svg><use href="#i-bag"/></svg>
+      <span class="cart-bar-count" id="cartBarCount">0</span>
+    </span>
+    <span class="cart-bar-text">
+      <strong>عرض السلة</strong>
+      <small id="cartBarTotal">0 ₪</small>
+    </span>
+    <span class="cart-bar-cta">إتمام الطلب</span>
+  </button>
+
+  <!-- خلفية معتمة للسلة -->
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- سلة الطلب -->
+  <aside class="drawer" id="cartDrawer" aria-labelledby="cartTitle" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2 id="cartTitle">سلة الطلب</h2>
+        <p id="cartSubtitle">0 أصناف</p>
+      </div>
+      <button class="icon-btn" type="button" data-close-cart aria-label="إغلاق السلة"><svg><use href="#i-x"/></svg></button>
+    </div>
+
+    <div class="drawer-body" id="cartItems"></div>
+
+    <div class="drawer-empty" id="cartEmpty">
+      <div class="empty-icon"><svg><use href="#i-bag"/></svg></div>
+      <h3>سلتك فاضية</h3>
+      <p>اختار أصنافك من القائمة وابدأ طلبك.</p>
+      <button class="btn btn-primary" type="button" data-browse>تصفح القائمة</button>
+    </div>
+
+    <div class="drawer-foot" id="cartFoot">
+      <div class="totals-row"><span>المجموع الفرعي</span><strong id="cartSubtotal">0 ₪</strong></div>
+      <p class="delivery-hint" id="deliveryHint"></p>
+      <button class="btn btn-wa btn-block btn-lg" id="checkoutBtn" type="button">إتمام الطلب <svg><use href="#i-arrow-left"/></svg></button>
+      <button class="link-btn" type="button" data-close-cart>متابعة التسوق</button>
+    </div>
+  </aside>
+
+  <!-- نافذة إتمام الطلب -->
+  <div class="modal-layer" id="checkoutModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <button class="icon-btn modal-close" type="button" data-close-modal aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+
+      <div id="checkoutView">
+        <header class="modal-head">
+          <span class="modal-eyebrow">خطوة أخيرة</span>
+          <h2 id="checkoutTitle">إتمام الطلب</h2>
+          <p>عبّي بياناتك وبنستلم طلبك على واتساب.</p>
+        </header>
+
+        <div class="checkout-summary" id="checkoutSummary"></div>
+
+        <form id="checkoutForm">
+          <fieldset class="order-type">
+            <legend>طريقة الاستلام</legend>
+            <label class="radio-card">
+              <input type="radio" name="orderType" value="delivery" checked>
+              <span>توصيل للعنوان</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="orderType" value="pickup">
+              <span>استلام من المتجر</span>
+            </label>
+          </fieldset>
+
+          <div class="form-row">
+            <label class="field">
+              <span>الاسم <em>*</em></span>
+              <input id="customerName" name="name" required minlength="2" placeholder="مثال: أحمد">
+            </label>
+            <label class="field">
+              <span>رقم للتواصل <small>(اختياري)</small></span>
+              <input id="customerPhone" name="phone" inputmode="tel" placeholder="05..." dir="ltr">
+            </label>
+          </div>
+
+          <label class="field" id="addressField">
+            <span>عنوان التوصيل <em>*</em></span>
+            <textarea id="customerAddress" name="address" rows="2" placeholder="الحي، الشارع، رقم البناية..."></textarea>
+          </label>
+
+          <label class="field">
+            <span>ملاحظات <small>(اختياري)</small></span>
+            <textarea id="customerNotes" name="notes" rows="2" placeholder="طلبات خاصة، وقت مناسب..."></textarea>
+          </label>
+
+          <div class="checkout-totals">
+            <div><span>المجموع الفرعي</span><span id="coSubtotal">0 ₪</span></div>
+            <div><span>رسوم التوصيل</span><span id="coDelivery">0 ₪</span></div>
+            <div class="grand"><span>الإجمالي</span><strong id="coTotal">0 ₪</strong></div>
+          </div>
+
+          <button type="submit" class="btn btn-wa btn-block btn-lg"><svg><use href="#i-wa"/></svg> إرسال الطلب عبر واتساب</button>
+          <p class="modal-note">راح ينفتح واتساب برسالة جاهزة فيها تفاصيل طلبك، كل اللي عليك تضغط إرسال.</p>
+        </form>
+      </div>
+
+      <div id="checkoutSuccess" hidden>
+        <div class="success-icon"><svg><use href="#i-check"/></svg></div>
+        <h2>طلبك جاهز للإرسال!</h2>
+        <p class="success-text">فتحنا لك واتساب برسالة الطلب. إذا الرسالة ما فتحت، اضغط الرابط تحت.</p>
+        <a class="btn btn-wa btn-block btn-lg" id="reopenWa" href="#" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg> فتح واتساب مرة ثانية</a>
+        <button class="btn btn-primary btn-block" id="confirmSent" type="button">تم إرسال الطلب — تفريغ السلة</button>
+        <button class="link-btn" type="button" data-close-modal>رجوع بدون تفريغ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة دخول المدير -->
+  <div class="modal-layer" id="loginModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card modal-sm" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <button class="icon-btn modal-close" type="button" data-close-modal aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+      <div class="login-head">
+        <div class="admin-avatar"><svg><use href="#i-lock"/></svg></div>
+        <h2 id="loginTitle">دخول المدير</h2>
+        <p>هذه المنطقة مخصصة لصاحب المتجر فقط.</p>
+      </div>
+      <form id="loginForm">
+        <label class="field">
+          <span>كلمة المرور</span>
+          <div class="pass-wrap">
+            <input id="adminPassword" type="password" required autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="pass-toggle" id="passToggle" aria-label="إظهار كلمة المرور"><svg><use href="#i-eye"/></svg></button>
+          </div>
+        </label>
+        <p class="form-error" id="loginError" hidden>كلمة المرور غير صحيحة، حاول مرة ثانية.</p>
+        <button class="btn btn-primary btn-block" type="submit"><svg><use href="#i-lock"/></svg> دخول</button>
+        <p class="login-hint">كلمة المرور الافتراضية موجودة في ملف README، ويمكن تغييرها من إعدادات اللوحة.</p>
+      </form>
+    </div>
+  </div>
+
+  <!-- لوحة المدير -->
+  <div class="admin-panel" id="adminPanel" hidden>
+    <header class="admin-topbar">
+      <div class="admin-brand">
+        <span class="brand-mark"><svg><use href="#i-cloche"/></svg></span>
+        <div>
+          <strong>لوحة المدير</strong>
+          <small data-store-name>مطعم الذوق</small>
+        </div>
+      </div>
+      <nav class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
+        <button class="admin-tab is-active" type="button" data-admin-tab="products" role="tab" aria-selected="true"><svg><use href="#i-box"/></svg> المنتجات</button>
+        <button class="admin-tab" type="button" data-admin-tab="settings" role="tab" aria-selected="false"><svg><use href="#i-settings"/></svg> إعدادات المتجر</button>
+        <button class="admin-tab" type="button" data-admin-tab="backup" role="tab" aria-selected="false"><svg><use href="#i-download"/></svg> النشر والنسخ</button>
+      </nav>
+      <div class="admin-top-actions">
+        <span class="save-state" id="saveState">محفوظ على هذا الجهاز</span>
+        <button class="icon-btn" type="button" data-admin-logout title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg><use href="#i-logout"/></svg></button>
+        <button class="icon-btn" type="button" data-admin-close title="رجوع للمتجر" aria-label="رجوع للمتجر"><svg><use href="#i-x"/></svg></button>
+      </div>
+    </header>
+
+    <div class="admin-content">
+      <!-- المنتجات -->
+      <section class="admin-view" data-admin-view="products">
+        <div class="admin-view-head">
+          <div>
+            <h1>المنتجات</h1>
+            <p>أضف أصنافاً جديدة، عدّل الأسعار والأسماء والصور.</p>
+          </div>
+          <button class="btn btn-primary" type="button" id="addProductBtn"><svg><use href="#i-plus"/></svg> إضافة منتج</button>
+        </div>
+        <div class="admin-note">
+          <svg><use href="#i-spark"/></svg>
+          <span>التعديلات تُحفظ تلقائياً على هذا الجهاز. لنشرها لكل الزبائن، افتح تبويب «النشر والنسخ».</span>
+        </div>
+        <div class="admin-products" id="adminProducts"></div>
+        <div class="empty-state admin-empty" id="adminEmpty" hidden>
+          <div class="empty-icon"><svg><use href="#i-box"/></svg></div>
+          <h3>ما في منتجات بعد</h3>
+          <p>ابدأ بإضافة أول صنف لقائمتك.</p>
+          <button class="btn btn-primary" type="button" id="addFirstProduct">إضافة منتج</button>
+        </div>
+      </section>
+
+      <!-- الإعدادات -->
+      <section class="admin-view" data-admin-view="settings" hidden>
+        <div class="admin-view-head">
+          <div>
+            <h1>إعدادات المتجر</h1>
+            <p>بيانات المتجر، رسوم التوصيل، وكلمة مرور المدير.</p>
+          </div>
+        </div>
+
+        <form class="card settings-card" id="settingsForm">
+          <h2>بيانات المتجر</h2>
+          <p class="card-sub">تظهر هذه المعلومات للزبائن في الصفحة وفي رسالة الطلب.</p>
+          <div class="form-grid">
+            <label class="field"><span>اسم المتجر</span><input id="setName" required maxlength="40"></label>
+            <label class="field"><span>رقم واتساب</span><input id="setWhatsapp" dir="ltr" required placeholder="970597828032"><small>مع رمز الدولة، بدون + أو مسافات.</small></label>
+            <label class="field field-full"><span>الوصف المختصر</span><textarea id="setTagline" rows="2" maxlength="140"></textarea></label>
+            <label class="field"><span>العملة</span><input id="setCurrency" maxlength="4" placeholder="₪"></label>
+            <label class="field"><span>رسوم التوصيل</span><input id="setDeliveryFee" type="number" min="0" step="0.5"><small>اكتب 0 إذا التوصيل مجاني.</small></label>
+            <label class="field"><span>ساعات العمل</span><input id="setHours" maxlength="80"></label>
+            <label class="field field-full"><span>ملاحظة أسفل الصفحة</span><input id="setNote" maxlength="120"></label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">حفظ الإعدادات</button>
+          </div>
+        </form>
+
+        <form class="card settings-card" id="passwordForm">
+          <h2>كلمة مرور المدير</h2>
+          <p class="card-sub">تغيير كلمة المرور يسري على هذا الجهاز فقط. لنشرها لكل الأجهزة، عدّل الملف <code>js/config.js</code>.</p>
+          <div class="form-grid">
+            <label class="field"><span>كلمة المرور الحالية</span><input id="currentPass" type="password" required autocomplete="current-password"></label>
+            <label class="field"><span>كلمة المرور الجديدة</span><input id="newPass" type="password" required minlength="6" autocomplete="new-password"></label>
+            <label class="field"><span>تأكيد كلمة المرور</span><input id="confirmPass" type="password" required minlength="6" autocomplete="new-password"></label>
+          </div>
+          <p class="form-error" id="passError" hidden></p>
+          <div class="form-actions">
+            <button class="btn btn-outline" type="submit">تغيير كلمة المرور</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- النشر والنسخ -->
+      <section class="admin-view" data-admin-view="backup" hidden>
+        <div class="admin-view-head">
+          <div>
+            <h1>النشر والنسخ الاحتياطي</h1>
+            <p>خطوات بسيطة لتظهر تعديلاتك لكل الزبائن.</p>
+          </div>
+        </div>
+
+        <div class="publish-grid">
+          <article class="card publish-card">
+            <span class="step-badge">1</span>
+            <h2>نزّل ملف المنتجات</h2>
+            <p>يحتوي الأسعار والأسماء والصور وإعدادات المتجر بشكلها الحالي.</p>
+            <button class="btn btn-primary" type="button" id="downloadCatalog"><svg><use href="#i-download"/></svg> تنزيل products.json</button>
+            <button class="link-btn" type="button" id="copyCatalog"><svg><use href="#i-copy"/></svg> أو نسخ المحتوى</button>
+          </article>
+          <article class="card publish-card">
+            <span class="step-badge">2</span>
+            <h2>استبدل الملف في GitHub</h2>
+            <p>افتح مستودع المشروع، اضغط على <code>products.json</code> ثم استبدل محتواه بالمحتوى الجديد واعمل Commit.</p>
+            <a class="btn btn-outline" href="https://github.com" target="_blank" rel="noopener">فتح GitHub <svg><use href="#i-arrow-left"/></svg></a>
+          </article>
+          <article class="card publish-card">
+            <span class="step-badge">3</span>
+            <h2>انتظر التحديث</h2>
+            <p>GitHub Pages يحدّث الموقع خلال دقيقة تقريباً. الزبائن راح يشوفوا الأسعار الجديدة بعد إعادة تحميل الصفحة.</p>
+          </article>
+        </div>
+
+        <div class="card">
+          <h2>نسخة احتياطية / استيراد</h2>
+          <p class="card-sub">احفظ نسخة من كل تعديلاتك، أو استورد ملفاً سابقاً.</p>
+          <div class="backup-actions">
+            <button class="btn btn-outline" type="button" id="exportBackup"><svg><use href="#i-download"/></svg> تنزيل نسخة احتياطية كاملة</button>
+            <label class="btn btn-outline file-btn">
+              <svg><use href="#i-upload"/></svg> استيراد ملف JSON
+              <input type="file" id="importCatalog" accept=".json,application/json" hidden>
+            </label>
+            <button class="btn btn-ghost" type="button" id="restorePublished"><svg><use href="#i-refresh"/></svg> استعادة النسخة المنشورة</button>
+          </div>
+          <p class="backup-meta" id="backupMeta"></p>
+        </div>
+
+        <div class="card danger-card">
+          <h2>منطقة الخطر</h2>
+          <p class="card-sub">حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة من هذا الجهاز.</p>
+          <button class="btn btn-danger" type="button" id="resetAll"><svg><use href="#i-trash"/></svg> مسح كل البيانات المحلية</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة/تعديل منتج -->
+  <div class="modal-layer" id="productModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <button class="icon-btn modal-close" type="button" data-close-modal aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+      <header class="modal-head">
+        <span class="modal-eyebrow" id="productModalEyebrow">منتج جديد</span>
+        <h2 id="productModalTitle">إضافة منتج</h2>
+      </header>
+
+      <form id="productForm">
+        <div class="product-form-grid">
+          <div class="image-editor">
+            <div class="image-preview" id="imagePreview"><span>لا توجد صورة</span></div>
+            <label class="btn btn-outline btn-sm file-btn">
+              <svg><use href="#i-upload"/></svg> رفع صورة
+              <input type="file" id="imageFile" accept="image/*" hidden>
+            </label>
+            <button class="link-btn" type="button" id="removeImage">إزالة الصورة</button>
+            <p class="tiny">يتم ضغط الصورة تلقائياً. يفضّل صورة مربعة أو أفقية.</p>
+          </div>
+          <div class="product-fields">
+            <label class="field"><span>اسم المنتج *</span><input id="prodName" required maxlength="60" placeholder="مثال: برجر لحم"></label>
+            <div class="form-row">
+              <label class="field"><span>السعر *</span><input id="prodPrice" type="number" min="0" step="0.5" required placeholder="0"></label>
+              <label class="field"><span>القسم</span><input id="prodCategory" list="categoryList" maxlength="30" placeholder="مثال: الأكل"><datalist id="categoryList"></datalist></label>
+            </div>
+            <label class="field"><span>الوصف</span><textarea id="prodDesc" rows="2" maxlength="140" placeholder="مكونات مختصرة..."></textarea></label>
+            <label class="field"><span>رابط صورة (بديل عن الرفع)</span><input id="prodImageUrl" dir="ltr" placeholder="https://... أو images/photo.jpg"></label>
+            <label class="switch-row">
+              <span class="switch"><input type="checkbox" id="prodAvailable" checked><span class="track"></span></span>
+              <span>متوفر للطلب</span>
+            </label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-ghost" type="button" data-close-modal>إلغاء</button>
+          <button class="btn btn-primary" type="submit" id="saveProductBtn">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
+  </noscript>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

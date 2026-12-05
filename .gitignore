@@ -1,0 +1,10 @@
+# ملفات نظام التشغيل والمحرر
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+
+# ملفات مؤقتة
+*.log
+*.tmp

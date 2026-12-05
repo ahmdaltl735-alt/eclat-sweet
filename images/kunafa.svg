@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="كنافة نابلسية">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f9ecd2"/>
+      <stop offset="1" stop-color="#e7ca9c"/>
+    </linearGradient>
+    <radialGradient id="kunafa" cx=".45" cy=".4" r=".65">
+      <stop offset="0" stop-color="#f2b45c"/>
+      <stop offset="1" stop-color="#c87520"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="120" r="140" fill="#fff" opacity=".28"/>
+  <circle cx="120" cy="510" r="160" fill="#fff" opacity=".18"/>
+  <ellipse cx="400" cy="490" rx="265" ry="40" fill="#7a4416" opacity=".15"/>
+  <ellipse cx="400" cy="470" rx="245" ry="34" fill="#fffaf0"/>
+  <ellipse cx="400" cy="454" rx="225" ry="30" fill="#f3e3c8"/>
+  <circle cx="400" cy="330" r="165" fill="#b9681a"/>
+  <circle cx="400" cy="330" r="152" fill="url(#kunafa)"/>
+  <g stroke="#e8a34a" stroke-width="6" stroke-linecap="round" opacity=".85">
+    <path d="M290 280c22-10 30 12 54 2s34 10 58 0 34 8 58-2 40 4 56 12"/>
+    <path d="M275 330c26-12 36 10 64 0s38 12 66 2 40 8 68-2 32 2 54 10"/>
+    <path d="M285 382c20-10 32 10 58 0s38 10 64 0 40 8 66-2 30 0 50 8"/>
+    <path d="M300 425c22-10 40 6 66-4s40 6 66-4 38 4 58 8"/>
+    <path d="M320 240c18-10 34 8 56-2s38 6 60-4 32 0 50 8"/>
+  </g>
+  <g fill="#f8e6b8" opacity=".9">
+    <circle cx="355" cy="300" r="16"/>
+    <circle cx="450" cy="350" r="14"/>
+    <circle cx="390" cy="400" r="12"/>
+  </g>
+  <g fill="#6f9b3f">
+    <circle cx="380" cy="270" r="8"/>
+    <circle cx="430" cy="290" r="7"/>
+    <circle cx="340" cy="350" r="7"/>
+    <circle cx="470" cy="390" r="8"/>
+    <circle cx="405" cy="430" r="6"/>
+    <circle cx="300" cy="405" r="6"/>
+  </g>
+  <path d="M470 250c30 6 46 28 50 56-28 0-50-22-50-56z" fill="#6f9b3f"/>
+  <path d="M520 300c6 30 26 48 52 54-2-28-22-48-52-54z" fill="#7fa544" opacity=".9"/>
+  <path d="M255 300c-18 26-20 58-8 88 22-20 26-56 8-88z" fill="#6f9b3f" opacity=".8"/>
+  <g fill="#fff" opacity=".55">
+    <circle cx="270" cy="440" r="4"/>
+    <circle cx="535" cy="430" r="3"/>
+  </g>
+</svg>
