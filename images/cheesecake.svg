@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="تشيز كيك لوتس">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbe9f1"/>
+      <stop offset="1" stop-color="#e6bfd0"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#f2d9a8"/>
+    </linearGradient>
+    <linearGradient id="biscuit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c98d55"/>
+      <stop offset="1" stop-color="#9d6334"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="665" cy="120" r="140" fill="#fff" opacity=".3"/>
+  <circle cx="120" cy="505" r="160" fill="#fff" opacity=".18"/>
+  <ellipse cx="400" cy="488" rx="262" ry="42" fill="#6b2f45" opacity=".15"/>
+  <ellipse cx="400" cy="470" rx="245" ry="38" fill="#fffaf4"/>
+  <ellipse cx="400" cy="458" rx="215" ry="30" fill="#f6e4e9"/>
+  <path d="M282 330 472 292l42 142-196 40z" fill="url(#biscuit)"/>
+  <path d="M300 292 480 258l40 128-196 38z" fill="url(#cream)"/>
+  <path d="M300 292 480 258l16 50-198 36z" fill="#fff7e2" opacity=".85"/>
+  <path d="M300 378c30 8 56-8 86-2s58 10 88-2 50-4 68 8l-8 28c-24-12-48-14-74-4s-54 8-80 0-46-6-70 2z" fill="#b9742f" opacity=".8"/>
+  <path d="M318 304c18 18 42 10 56 22s38 6 52 18 42 4 56 14" fill="none" stroke="#b46f2c" stroke-width="11" stroke-linecap="round"/>
+  <path d="M332 322c22 16 44 8 60 20s40 4 56 16 34 4 48 12" fill="none" stroke="#d99a4e" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+  <g fill="#a6652f">
+    <circle cx="352" cy="342" r="7"/>
+    <circle cx="420" cy="336" r="5"/>
+    <circle cx="468" cy="356" r="6"/>
+  </g>
+  <g transform="translate(512 368) rotate(18)">
+    <path d="M0 0c18-10 36-2 36 14 0 20-20 34-38 24-14-8-12-28 2-38z" fill="#d43b5b"/>
+    <path d="M2 4c8 8 20 14 32 12" fill="none" stroke="#a72642" stroke-width="4" opacity=".5"/>
+    <path d="M34-2c8-12 20-16 30-12-4 12-14 18-30 12z" fill="#6f9b57"/>
+  </g>
+  <g fill="#fff" opacity=".75">
+    <circle cx="275" cy="440" r="5"/>
+    <circle cx="548" cy="426" r="4"/>
+    <circle cx="560" cy="452" r="3"/>
+  </g>
+</svg>

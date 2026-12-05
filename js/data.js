@@ -1,9 +1,9 @@
 /* البيانات الافتراضية للمتجر — تُستخدم إذا تعذّر تحميل products.json */
 window.DEFAULT_CATALOG = {
-  updatedAt: 1765000000000,
+  updatedAt: 1796510534298,
   store: {
-    name: "مطعم الذوق",
-    tagline: "أطباق طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.",
+    name: "Èclate menu",
+    tagline: "حلويات طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.",
     whatsapp: "970597828032",
     currency: "₪",
     deliveryFee: 5,
@@ -12,74 +12,11 @@ window.DEFAULT_CATALOG = {
   },
   products: [
     {
-      id: "p_coffee",
-      name: "قهوة عربية",
-      description: "قهوة بالهيل والزعفران، تُقدَّم مع حبة تمر.",
-      price: 12,
-      category: "مشروبات",
-      image: "images/coffee.svg",
-      available: true
-    },
-    {
-      id: "p_tea",
-      name: "شاي بالنعناع",
-      description: "شاي أحمر طازج مع نعناع بلدي.",
-      price: 8,
-      category: "مشروبات",
-      image: "images/tea.svg",
-      available: true
-    },
-    {
-      id: "p_juice",
-      name: "عصير برتقال طازج",
-      description: "برتقال يُعصر لحظة الطلب، بدون سكر مضاف.",
-      price: 15,
-      category: "مشروبات",
-      image: "images/juice.svg",
-      available: true
-    },
-    {
-      id: "p_water",
-      name: "مياه معدنية",
-      description: "قارورة 500 مل مبرَّدة.",
-      price: 3,
-      category: "مشروبات",
-      image: "images/water.svg",
-      available: true
-    },
-    {
-      id: "p_sandwich",
-      name: "ساندويش دجاج مشوي",
-      description: "خبز صاج، دجاج مشوي، خضار طازجة وصوص خاص.",
-      price: 25,
-      category: "الأكل",
-      image: "images/sandwich.svg",
-      available: true
-    },
-    {
-      id: "p_burger",
-      name: "برجر لحم بلدي",
-      description: "لحم بلدي، جبنة شيدر، بصل مكرمل وصوص البيت.",
-      price: 32,
-      category: "الأكل",
-      image: "images/burger.svg",
-      available: true
-    },
-    {
-      id: "p_pizza",
-      name: "بيتزا مارغريتا",
-      description: "صلصة طماطم، موزاريلا وريحان طازج.",
-      price: 30,
-      category: "الأكل",
-      image: "images/pizza.svg",
-      available: true
-    },
-    {
       id: "p_cake",
       name: "كيك شوكولاتة",
-      description: "قطعة كيك غنية بصوص الشوكولاتة الداكنة.",
+      description: "طبقات كيك شوكولاتة غنية بصوص الشوكولاتة الداكنة.",
       price: 18,
-      category: "حلويات",
+      category: "كيك",
       image: "images/cake.svg",
       available: true
     },
@@ -88,8 +25,71 @@ window.DEFAULT_CATALOG = {
       name: "كنافة نابلسية",
       description: "كنافة طازجة بالجبنة والقطر مع فستق حلبي.",
       price: 22,
-      category: "حلويات",
+      category: "شرقية",
       image: "images/kunafa.svg",
+      available: true
+    },
+    {
+      id: "p_cheesecake",
+      name: "تشيز كيك لوتس",
+      description: "تشيز كيك كريمي على قاعدة بسكويت مع صوص لوتس.",
+      price: 24,
+      category: "كيك",
+      image: "images/cheesecake.svg",
+      available: true
+    },
+    {
+      id: "p_tiramisu",
+      name: "تيراميسو",
+      description: "طبقات إسبريسو ومسكربوني مع كاكاو ونكهة القهوة.",
+      price: 26,
+      category: "غربية",
+      image: "images/tiramisu.svg",
+      available: true
+    },
+    {
+      id: "p_brownie",
+      name: "براوني فادج",
+      description: "براوني فادج دافئ بقطع الشوكولاتة والجوز.",
+      price: 20,
+      category: "غربية",
+      image: "images/brownie.svg",
+      available: true
+    },
+    {
+      id: "p_crepe",
+      name: "كريب نوتيلا",
+      description: "كريب رقيق محشو بالنوتيلا مع موز وفراولة.",
+      price: 25,
+      category: "غربية",
+      image: "images/crepe.svg",
+      available: true
+    },
+    {
+      id: "p_icecream",
+      name: "آيس كريم فانيلا",
+      description: "سكوب فانيلا كريمي مع صوص الشوكولاتة وقطع اللوز.",
+      price: 14,
+      category: "آيس كريم",
+      image: "images/icecream.svg",
+      available: true
+    },
+    {
+      id: "p_basbousa",
+      name: "بسبوسة بالسمسم",
+      description: "بسبوسة طرية بالقطر مع لوز محمص وجوز الهند.",
+      price: 16,
+      category: "شرقية",
+      image: "images/basbousa.svg",
+      available: true
+    },
+    {
+      id: "p_waffle",
+      name: "وافل بالشوكولاتة",
+      description: "وافل مقرمش بصوص الشوكولاتة والفراولة والكريمة.",
+      price: 23,
+      category: "غربية",
+      image: "images/waffle.svg",
       available: true
     }
   ]

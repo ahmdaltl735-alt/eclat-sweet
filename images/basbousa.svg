@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="بسبوسة بالسمسم">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#faf0d8"/>
+      <stop offset="1" stop-color="#e8cf9f"/>
+    </linearGradient>
+    <linearGradient id="cake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8b96c"/>
+      <stop offset="1" stop-color="#c58a38"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="660" cy="120" r="140" fill="#fff" opacity=".28"/>
+  <circle cx="125" cy="505" r="160" fill="#fff" opacity=".18"/>
+  <ellipse cx="400" cy="492" rx="255" ry="40" fill="#7a4a16" opacity=".15"/>
+  <ellipse cx="400" cy="474" rx="238" ry="34" fill="#fffaf0"/>
+  <g>
+    <path d="M282 352 400 314l122 38-122 40z" fill="#f1cb86"/>
+    <path d="M282 352v86l118 40v-86z" fill="url(#cake)"/>
+    <path d="M522 352v86l-122 40v-86z" fill="#b97b2f"/>
+    <path d="M400 314v-40l122 38v44z" fill="#e3ae5c"/>
+  </g>
+  <g stroke="#a96d29" stroke-width="4" opacity=".55">
+    <path d="M306 378 394 408"/>
+    <path d="M336 368 424 398"/>
+    <path d="M428 396 500 370"/>
+    <path d="M446 420 514 394"/>
+  </g>
+  <g fill="#f8e1a8">
+    <circle cx="326" cy="400" r="4"/>
+    <circle cx="360" cy="414" r="3"/>
+    <circle cx="452" cy="420" r="4"/>
+    <circle cx="478" cy="392" r="3"/>
+    <circle cx="400" cy="366" r="3"/>
+  </g>
+  <g fill="#8a5a22">
+    <circle cx="330" cy="360" r="4"/>
+    <circle cx="352" cy="342" r="3"/>
+    <circle cx="450" cy="348" r="4"/>
+    <circle cx="474" cy="370" r="3"/>
+    <circle cx="418" cy="336" r="3"/>
+  </g>
+  <g transform="translate(400 300)">
+    <ellipse cx="0" cy="0" rx="30" ry="20" fill="#f4d79c"/>
+    <path d="M-18 0c8-8 28-8 36 0-8 8-28 8-36 0z" fill="#fff3d0"/>
+  </g>
+  <g fill="#6f9b57">
+    <circle cx="356" cy="330" r="4"/>
+    <circle cx="438" cy="332" r="3"/>
+    <circle cx="420" cy="440" r="4"/>
+  </g>
+  <path d="M500 300c14 8 18 22 14 34-14-4-20-18-14-34z" fill="#6f9b57" opacity=".8"/>
+  <g fill="#fff" opacity=".75">
+    <circle cx="278" cy="440" r="5"/>
+    <circle cx="542" cy="432" r="4"/>
+    <circle cx="554" cy="452" r="3"/>
+  </g>
+</svg>

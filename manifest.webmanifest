@@ -1,14 +1,14 @@
 {
-  "name": "مطعم الذوق — طلبات واتساب",
-  "short_name": "مطعم الذوق",
-  "description": "صفحة طلبات سريعة: اختار أصنافك، أضفها للسلة، وأرسل طلبك مباشرة عبر واتساب.",
+  "name": "Èclate menu — حلويات وطلبات واتساب",
+  "short_name": "Èclate menu",
+  "description": "حلويات طازجة وكيك وكنافة: اختار أصنافك، أضفها للسلة، وأرسل طلبك مباشرة عبر واتساب.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fbf6ee",
-  "theme_color": "#b3401d",
+  "background_color": "#fdf6f5",
+  "theme_color": "#ac4364",
   "icons": [
     {
       "src": "images/icon.svg",
