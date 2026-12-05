@@ -1,8 +1,8 @@
 /* البيانات الافتراضية للمتجر — تُستخدم إذا تعذّر تحميل products.json */
 window.DEFAULT_CATALOG = {
-  updatedAt: 1796510534298,
+  updatedAt: 1796511887156,
   store: {
-    name: "Èclate menu",
+    name: "Èclat Sweet",
     tagline: "حلويات طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.",
     whatsapp: "970597828032",
     currency: "₪",
