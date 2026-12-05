@@ -29,7 +29,7 @@ python3 -m http.server 8000
 ### الطريقة الأولى: من موقع GitHub (بدون أوامر)
 
 1. أنشئ حساباً على [GitHub](https://github.com) إذا ما عندك.
-2. اضغط **New repository**، اختر اسماً مثل `orders`، واجعله **Public**، ثم **Create repository**.
+2. اضغط **New repository**، اختر اسماً مثل `eclat-sweet`، واجعله **Public**، ثم **Create repository**.
 3. اضغط **Add file ← Upload files**.
 4. اسحب **محتويات هذا المجلد** كلها (وليس المجلد نفسه) إلى صفحة الرفع:
    `index.html` + `css/` + `js/` + `images/` + `products.json` + `manifest.webmanifest` + `.nojekyll` + `README.md`
@@ -37,7 +37,9 @@ python3 -m http.server 8000
 6. من المستودع: **Settings ← Pages**.
 7. تحت **Source** اختر **Deploy from a branch**، ثم **Branch: main** و **/(root)**، واضغط **Save**.
 8. انتظر دقيقة تقريباً، وسيظهر رابط موقعك بالشكل:
-   `https://USERNAME.github.io/orders/`
+   `https://USERNAME.github.io/eclat-sweet/`
+
+> اسم المستودع هو الذي يحدد نص الرابط (URL). إذا سمّيت المستودع `eclat-sweet` سيصبح رابط الموقع `https://USERNAME.github.io/eclat-sweet/`. وإذا كان المستودع موجوداً باسم آخر، غيّره من **Settings ← Repository name**.
 
 > المهم أن يكون ملف `index.html` في **جذر المستودع**، وليس داخل مجلد فرعي.
 
