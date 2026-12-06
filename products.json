@@ -309,7 +309,62 @@
       "image": "",
       "available": true,
       "extras": []
+    },
+    {
+      "id": "p_mxcdmkgy_w4p1",
+      "name": "براونيز",
+      "description": "ناذناذ",
+      "price": 55,
+      "category": "غربي",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxcdl964_0uzc",
+          "name": "لوتوس",
+          "price": 54,
+          "available": true
+        },
+        {
+          "id": "x_mxcdlhmo_k3tj",
+          "name": "بلوبري",
+          "price": 665,
+          "available": true
+        },
+        {
+          "id": "x_mxcdlos0_979e",
+          "name": "فستق حلبي",
+          "price": 55,
+          "available": true
+        },
+        {
+          "id": "x_mxcdlzbi_btph",
+          "name": "نوتيلا",
+          "price": 756,
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": "p_mxcdnq5d_nyqe",
+      "name": "سينابون",
+      "description": "متننا",
+      "price": 34,
+      "category": "مخبوزات",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdodkp_84y6",
+      "name": "دونات",
+      "description": "تتال",
+      "price": 23,
+      "category": "مخبوزات",
+      "image": "",
+      "available": true,
+      "extras": []
     }
   ],
-  "updatedAt": 1796593857051
+  "updatedAt": 1796594053677
 }
