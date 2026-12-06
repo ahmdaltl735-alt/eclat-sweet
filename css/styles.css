@@ -1125,7 +1125,7 @@ code {
 .modal-layer {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: 300;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -1349,7 +1349,7 @@ code {
 /* ============================ التنبيهات ============================ */
 .toasts {
   position: fixed;
-  z-index: 200;
+  z-index: 400;
   left: 0;
   right: 0;
   bottom: calc(22px + env(safe-area-inset-bottom));
