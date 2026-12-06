@@ -389,7 +389,76 @@
           "available": true
         }
       ]
+    },
+    {
+      "id": "p_mxcdsrfj_l6hi",
+      "name": "تشوروز",
+      "description": "الا",
+      "price": 23,
+      "category": "غربي",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxcdrpue_lhrb",
+          "name": "نوتيلا",
+          "price": 23,
+          "available": true
+        },
+        {
+          "id": "x_mxcds1cp_nvza",
+          "name": "فستق حلبي",
+          "price": 34,
+          "available": true
+        },
+        {
+          "id": "x_mxcds81j_3y9j",
+          "name": "لوتوس",
+          "price": 23,
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": "p_mxcdtj8n_1ji4",
+      "name": "كب كيك",
+      "description": "إلا",
+      "price": 23,
+      "category": "كيك",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdur1i_194u",
+      "name": "باوند كيك فانيلا",
+      "description": "نعزها",
+      "price": 34,
+      "category": "كيك",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdve5d_g71m",
+      "name": "باوند كيك جوز و قرفة",
+      "description": "تأت",
+      "price": 54,
+      "category": "كيك",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdw5r3_n5q8",
+      "name": "باوند كيك شوكولاته",
+      "description": "نتلل",
+      "price": 55,
+      "category": "كيك",
+      "image": "",
+      "available": true,
+      "extras": []
     }
   ],
-  "updatedAt": 1796594168852
+  "updatedAt": 1796594442175
 }
