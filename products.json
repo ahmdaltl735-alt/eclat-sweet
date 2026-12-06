@@ -244,7 +244,72 @@
       "image": "",
       "available": true,
       "extras": []
+    },
+    {
+      "id": "p_mxcdhdql_6aqy",
+      "name": "اكلير",
+      "description": "اكلير هش و لذيذ محشي من اختيارك",
+      "price": 33,
+      "category": "غربي",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxcdfcs2_mt6s",
+          "name": "شوكولاته غاناش",
+          "price": 22,
+          "available": true
+        },
+        {
+          "id": "x_mxcdg4jk_hiwh",
+          "name": "كسترد فانيلا",
+          "price": 22,
+          "available": true
+        },
+        {
+          "id": "x_mxcdgtve_7qi5",
+          "name": "فستق حلبي",
+          "price": 33,
+          "available": true
+        },
+        {
+          "id": "x_mxcdh2bq_mhp6",
+          "name": "لوتوس",
+          "price": 33,
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": "p_mxcdihpu_n9ow",
+      "name": "تشيز كيك لوتوس",
+      "description": "متىن",
+      "price": 44,
+      "category": "تشيز كيك",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdj2s0_nvus",
+      "name": "تشيز كيك فستق حلبي",
+      "description": "تاذتذغ",
+      "price": 44,
+      "category": "تشيز كيك",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcdk5ux_m92x",
+      "name": "تشيز كيك بلوبري",
+      "description": "هاذهالل",
+      "price": 33,
+      "category": "تشيز كيك",
+      "image": "",
+      "available": true,
+      "extras": []
     }
   ],
-  "updatedAt": 1796593561163
+  "updatedAt": 1796593857051
 }
