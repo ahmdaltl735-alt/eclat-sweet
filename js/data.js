@@ -150,7 +150,7 @@ window.DEFAULT_CATALOG = {
       "description": "كريب طري مع صوصات من اختيارك",
       "price": 10,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxbvfse4_73fb-e6e5bbf53608.jpg",
       "available": true,
       "extras": [
         {
@@ -203,7 +203,7 @@ window.DEFAULT_CATALOG = {
       "description": "كوكيز مجمد للخبز في البيت بنكهات حسب اختيارك",
       "price": 44,
       "category": "كوكيز",
-      "image": "",
+      "image": "images/p_mxcdbkkm_fn5h-8dd15266350f.jpg",
       "available": true,
       "extras": [
         {
@@ -232,7 +232,7 @@ window.DEFAULT_CATALOG = {
       "description": "وتذتاذفرر",
       "price": 33,
       "category": "كوكيز",
-      "image": "",
+      "image": "images/p_mxcdcy6w_ldsl-6113ee0a8e82.jpg",
       "available": true,
       "extras": []
     },
@@ -242,7 +242,7 @@ window.DEFAULT_CATALOG = {
       "description": "نتذناذه",
       "price": 33,
       "category": "كوكيز",
-      "image": "",
+      "image": "images/p_mxcddtk0_879n-1eb43a45ba95.jpg",
       "available": true,
       "extras": []
     },
@@ -252,7 +252,7 @@ window.DEFAULT_CATALOG = {
       "description": "اكلير هش و لذيذ محشي من اختيارك",
       "price": 33,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxcdhdql_6aqy-ec7fba47e96f.jpg",
       "available": true,
       "extras": [
         {
@@ -287,7 +287,7 @@ window.DEFAULT_CATALOG = {
       "description": "متىن",
       "price": 44,
       "category": "تشيز كيك",
-      "image": "",
+      "image": "images/p_mxcdihpu_n9ow-99c673ee9d9f.jpg",
       "available": true,
       "extras": []
     },
@@ -297,7 +297,7 @@ window.DEFAULT_CATALOG = {
       "description": "تاذتذغ",
       "price": 44,
       "category": "تشيز كيك",
-      "image": "",
+      "image": "images/p_mxcdj2s0_nvus-4b14f8070e5f.jpg",
       "available": true,
       "extras": []
     },
@@ -461,5 +461,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1796594442175
+  "updatedAt": 1796594738125
 };
