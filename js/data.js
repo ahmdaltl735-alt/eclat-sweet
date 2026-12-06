@@ -307,7 +307,7 @@ window.DEFAULT_CATALOG = {
       "description": "هاذهالل",
       "price": 33,
       "category": "تشيز كيك",
-      "image": "",
+      "image": "images/p_mxcdk5ux_m92x-808483f1100d.jpg",
       "available": true,
       "extras": []
     },
@@ -317,7 +317,7 @@ window.DEFAULT_CATALOG = {
       "description": "ناذناذ",
       "price": 55,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxcdmkgy_w4p1-cba6198c36d5.jpg",
       "available": true,
       "extras": [
         {
@@ -352,7 +352,7 @@ window.DEFAULT_CATALOG = {
       "description": "متننا",
       "price": 34,
       "category": "مخبوزات",
-      "image": "",
+      "image": "images/p_mxcdnq5d_nyqe-bee18d78486c.jpg",
       "available": true,
       "extras": []
     },
@@ -362,7 +362,7 @@ window.DEFAULT_CATALOG = {
       "description": "تتال",
       "price": 23,
       "category": "مخبوزات",
-      "image": "",
+      "image": "images/p_mxcdodkp_84y6-de61c4ef2715.jpg",
       "available": true,
       "extras": [
         {
@@ -397,7 +397,7 @@ window.DEFAULT_CATALOG = {
       "description": "الا",
       "price": 23,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxcdsrfj_l6hi-77d0c20973bb.jpg",
       "available": true,
       "extras": [
         {
@@ -461,5 +461,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1796594738125
+  "updatedAt": 1796594957850
 };
