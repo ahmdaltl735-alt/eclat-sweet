@@ -18,7 +18,8 @@ window.DEFAULT_CATALOG = {
       price: 18,
       category: "كيك",
       image: "images/cake.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_kunafa",
@@ -27,7 +28,8 @@ window.DEFAULT_CATALOG = {
       price: 22,
       category: "شرقية",
       image: "images/kunafa.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_cheesecake",
@@ -36,7 +38,8 @@ window.DEFAULT_CATALOG = {
       price: 24,
       category: "كيك",
       image: "images/cheesecake.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_tiramisu",
@@ -45,7 +48,8 @@ window.DEFAULT_CATALOG = {
       price: 26,
       category: "غربية",
       image: "images/tiramisu.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_brownie",
@@ -54,7 +58,8 @@ window.DEFAULT_CATALOG = {
       price: 20,
       category: "غربية",
       image: "images/brownie.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_crepe",
@@ -63,7 +68,8 @@ window.DEFAULT_CATALOG = {
       price: 25,
       category: "غربية",
       image: "images/crepe.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_icecream",
@@ -72,7 +78,8 @@ window.DEFAULT_CATALOG = {
       price: 14,
       category: "آيس كريم",
       image: "images/icecream.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_basbousa",
@@ -81,7 +88,8 @@ window.DEFAULT_CATALOG = {
       price: 16,
       category: "شرقية",
       image: "images/basbousa.svg",
-      available: true
+      available: true,
+      extras: []
     },
     {
       id: "p_waffle",
@@ -90,7 +98,8 @@ window.DEFAULT_CATALOG = {
       price: 23,
       category: "غربية",
       image: "images/waffle.svg",
-      available: true
+      available: true,
+      extras: []
     }
   ]
 };

@@ -12,7 +12,8 @@
   const state = {
     tab: "products",
     editingId: null,
-    editingImage: ""
+    editingImage: "",
+    editingExtras: []
   };
 
   /* ============================ SHA-256 ============================ */
@@ -309,7 +310,7 @@
         <img class="admin-thumb" src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" data-fallback data-name="${escapeHtml(product.name)}">
         <div class="admin-info">
           <strong>${escapeHtml(product.name)}</strong>
-          <span>${escapeHtml(product.category)}${escapeHtml(description)}</span>
+          <span>${escapeHtml(product.category)}${escapeHtml(description)}${product.extras && product.extras.length ? ` · ${product.extras.length} إضافة` : ""}</span>
         </div>
         <span class="admin-price">${Shop.formatPrice(product.price)}</span>
         <label class="switch" title="${product.available ? "متوفر — اضغط لإخفائه" : "غير متوفر — اضغط لإتاحته"}">
@@ -420,6 +421,7 @@
     const product = id ? catalog.products.find((item) => item.id === id) : null;
     state.editingId = product ? product.id : null;
     state.editingImage = product ? product.image : "";
+    state.editingExtras = product && Array.isArray(product.extras) ? product.extras.map((extra) => ({ ...extra })) : [];
 
     $("#productModalEyebrow").textContent = product ? "تعديل منتج" : "منتج جديد";
     $("#productModalTitle").textContent = product ? "تعديل المنتج" : "إضافة منتج";
@@ -435,14 +437,120 @@
     $("#prodAvailable").checked = product ? product.available : true;
     $("#imageFile").value = "";
     setPreview(state.editingImage);
+    renderExtrasEditor();
     renderCategoryOptions();
     Shop.openModal($("#productModal"), $("#prodName"));
+  }
+
+  /* ============================ محرر الإضافات ============================ */
+
+  function extrasCurrency() {
+    const catalog = Shop.getCatalog();
+    return catalog && catalog.store ? catalog.store.currency : "₪";
+  }
+
+  function renderExtrasEditor() {
+    const rows = $("#extrasRows");
+    const empty = $("#extrasEmpty");
+    if (!rows) return;
+    const currency = extrasCurrency();
+    rows.innerHTML = state.editingExtras.map((extra, index) => `<div class="extra-row" data-index="${index}">
+      <label class="field extra-name-field">
+        <span>اسم الإضافة</span>
+        <input data-extra-field="name" maxlength="40" value="${escapeHtml(extra.name || "")}" placeholder="مثال: نوتيلا">
+      </label>
+      <label class="field extra-price-field">
+        <span>السعر</span>
+        <span class="price-input">
+          <input data-extra-field="price" inputmode="decimal" value="${extra.price ? escapeHtml(Shop.formatAmount(extra.price)) : ""}" placeholder="0">
+          <span>${escapeHtml(currency)}</span>
+        </span>
+      </label>
+      <label class="switch-row extra-available">
+        <span class="switch"><input type="checkbox" data-extra-field="available" ${extra.available !== false ? "checked" : ""}><span class="track"></span></span>
+        <span>متوفرة</span>
+      </label>
+      <button class="icon-btn extra-remove" type="button" data-extra-remove aria-label="حذف الإضافة"><svg><use href="#i-trash"/></svg></button>
+    </div>`).join("");
+    if (empty) empty.hidden = state.editingExtras.length > 0;
+    rows.hidden = state.editingExtras.length === 0;
+  }
+
+  function syncExtrasFromDom() {
+    $$("#extrasRows .extra-row").forEach((row) => {
+      const index = Number(row.dataset.index);
+      const target = state.editingExtras[index];
+      if (!target) return;
+      const nameInput = row.querySelector("[data-extra-field=\"name\"]");
+      const priceInput = row.querySelector("[data-extra-field=\"price\"]");
+      const availableInput = row.querySelector("[data-extra-field=\"available\"]");
+      target.name = nameInput ? nameInput.value : target.name;
+      target.price = priceInput ? Shop.parsePrice(priceInput.value) : target.price;
+      target.available = availableInput ? availableInput.checked : target.available;
+    });
+  }
+
+  function addExtraRow() {
+    syncExtrasFromDom();
+    if (state.editingExtras.length >= 20) {
+      Shop.toast("الحد الأقصى 20 إضافة للمنتج الواحد", "error");
+      return;
+    }
+    state.editingExtras.push({
+      id: `x_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      name: "",
+      price: 0,
+      available: true
+    });
+    renderExtrasEditor();
+    const inputs = $$("#extrasRows [data-extra-field=\"name\"]");
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  }
+
+  function removeExtraRow(index) {
+    syncExtrasFromDom();
+    state.editingExtras.splice(index, 1);
+    renderExtrasEditor();
+  }
+
+  function collectExtras() {
+    const rows = $$("#extrasRows .extra-row");
+    const extras = [];
+    for (const row of rows) {
+      const nameInput = row.querySelector("[data-extra-field=\"name\"]");
+      const priceInput = row.querySelector("[data-extra-field=\"price\"]");
+      const availableInput = row.querySelector("[data-extra-field=\"available\"]");
+      const name = (nameInput && nameInput.value.trim()) || "";
+      const rawPrice = priceInput ? priceInput.value : "";
+      if (!name && !String(rawPrice).trim()) continue;
+      if (!name) {
+        Shop.toast("اكتب اسم الإضافة أولاً", "error");
+        if (nameInput) nameInput.focus();
+        return null;
+      }
+      const price = Shop.parsePrice(rawPrice);
+      if (!Number.isFinite(price)) {
+        Shop.toast(`سعر إضافة «${name}» غير صحيح`, "error");
+        if (priceInput) priceInput.focus();
+        return null;
+      }
+      const index = Number(row.dataset.index);
+      const original = state.editingExtras[index] || {};
+      extras.push({
+        id: original.id,
+        name: name.slice(0, 40),
+        price: Math.round(price * 100) / 100,
+        available: availableInput ? availableInput.checked : true
+      });
+    }
+    return extras;
   }
 
   function saveProduct(event) {
     event.preventDefault();
     const name = $("#prodName").value.trim();
-    const priceValue = Number($("#prodPrice").value);
+    const priceValue = Shop.parsePrice($("#prodPrice").value);
     if (!name) {
       $("#prodName").focus();
       return;
@@ -453,6 +561,9 @@
       return;
     }
 
+    const extras = collectExtras();
+    if (!extras) return;
+
     const catalog = Shop.getCatalog();
     const product = {
       id: state.editingId || `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -461,7 +572,8 @@
       price: Math.max(0, priceValue),
       category: $("#prodCategory").value.trim() || "عام",
       image: state.editingImage || "",
-      available: $("#prodAvailable").checked
+      available: $("#prodAvailable").checked,
+      extras
     };
 
     if (state.editingId) {
@@ -477,6 +589,7 @@
       Shop.closeModal($("#productModal"));
       state.editingId = null;
       state.editingImage = "";
+      state.editingExtras = [];
     } else {
       state.editingId = product.id;
       $("#productModalTitle").textContent = "تعديل المنتج";
@@ -761,6 +874,20 @@
 
     const productForm = $("#productForm");
     if (productForm) productForm.addEventListener("submit", saveProduct);
+
+    const addExtraBtn = $("#addExtraBtn");
+    if (addExtraBtn) addExtraBtn.addEventListener("click", addExtraRow);
+
+    const extrasRows = $("#extrasRows");
+    if (extrasRows) {
+      extrasRows.addEventListener("click", (event) => {
+        const removeButton = event.target.closest("[data-extra-remove]");
+        if (!removeButton) return;
+        const row = removeButton.closest(".extra-row");
+        if (!row) return;
+        removeExtraRow(Number(row.dataset.index));
+      });
+    }
 
     const imageFile = $("#imageFile");
     if (imageFile) {

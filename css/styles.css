@@ -1655,6 +1655,228 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
 .admin-empty { margin-top: 6px; }
 .tiny { font-size: 10px; color: var(--muted); }
 
+/* ============================ الإضافات ============================ */
+.product-extras-hint {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.cart-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin: 1px 0 2px;
+}
+.cart-extras span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.cart-extras b { font-weight: 800; }
+.sum-extras {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--brand);
+  margin-top: 1px;
+}
+.sum-row.has-extras { align-items: flex-start; }
+
+/* نافذة اختيار الإضافات */
+.modal-layer .customizer-card {
+  width: min(520px, 100%);
+  padding: 0;
+  overflow-y: auto;
+}
+.customizer-hero {
+  position: relative;
+  height: 172px;
+  background: var(--brand-soft);
+  border-radius: 26px 26px 0 0;
+  overflow: hidden;
+}
+.customizer-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.customizer-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(35, 18, 28, .28), transparent 55%);
+  pointer-events: none;
+}
+.customizer-head,
+.customizer-section { padding-inline: 22px; }
+.customizer-head { margin: 18px 0 6px; }
+.customizer-head h2 { font-size: 21px; }
+.customizer-head p { margin-top: 5px; line-height: 1.7; }
+.customizer-base {
+  display: inline-flex;
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+.customizer-section { margin-top: 14px; padding-bottom: 18px; }
+.customizer-section h3 {
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 9px;
+}
+.customizer-section h3 small {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-inline-start: 4px;
+}
+.extra-options { display: grid; gap: 8px; }
+.extra-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .18s, background .18s;
+}
+.extra-option:hover { border-color: var(--line-strong); }
+.extra-option:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+.extra-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+  flex: 0 0 auto;
+}
+.extra-option-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.extra-option-name { font-size: 13px; font-weight: 700; }
+.extra-option-price { font-size: 12px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+
+.customizer-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 -8px 20px rgba(72, 38, 55, .06);
+}
+.customizer-qty { flex: 0 0 auto; }
+.customizer-add {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.customizer-add svg { width: 17px; height: 17px; }
+.customizer-add span { font-weight: 800; }
+
+/* محرر إضافات المنتج في لوحة المدير */
+.extras-editor {
+  margin: 18px 0 4px;
+  padding-top: 15px;
+  border-top: 1px dashed var(--line);
+}
+.extras-editor-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+.extras-editor-head h3 { font-size: 14px; font-weight: 800; }
+.extras-editor-head p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.7;
+  margin-top: 2px;
+  max-width: 440px;
+}
+.extras-editor-head .btn { flex: 0 0 auto; }
+.extras-rows { display: flex; flex-direction: column; gap: 8px; }
+.extra-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 124px auto auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #fffafc;
+}
+.extra-row .field { margin-bottom: 0; }
+.extra-row .field > span { font-size: 11px; }
+.extra-row .field input { padding: 9px 11px; font-size: 12.5px; }
+.extra-price-field .price-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.extra-price-field .price-input input { width: 100%; direction: ltr; text-align: start; }
+.extra-price-field .price-input > span { font-size: 12px; font-weight: 800; color: var(--brand); }
+.extra-available {
+  padding: 0 0 9px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.extra-remove { align-self: end; margin-bottom: 1px; }
+.extras-empty {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.7;
+  background: #fdf3f6;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  padding: 13px;
+  text-align: center;
+}
+.extras-empty[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .extra-row { grid-template-columns: minmax(0, 1fr) 110px auto; }
+  .extra-name-field { grid-column: 1 / -1; }
+  .extra-remove { grid-column: 3; justify-self: end; }
+  .extras-editor-head { flex-direction: column; align-items: stretch; }
+  .extras-editor-head .btn { align-self: flex-start; }
+}
+
+@media (max-width: 640px) {
+  .customizer-hero { height: 148px; border-radius: 24px 24px 0 0; }
+  .customizer-head, .customizer-section { padding-inline: 18px; }
+  .customizer-head h2 { font-size: 19px; }
+  .customizer-foot { padding-inline: 14px; }
+  .extra-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .extra-name-field { grid-column: 1 / -1; }
+  .extra-price-field { grid-column: 1; }
+  .extra-available { grid-column: 2; grid-row: 2; align-self: end; }
+  .extra-remove { grid-column: 2; grid-row: 3; justify-self: end; }
+}
+
+
 /* ============================ متفرقات ============================ */
 .noscript {
   position: fixed;

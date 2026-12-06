@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=2">
+  <link rel="stylesheet" href="css/styles.css?v=3">
 </head>
 <body>
 
@@ -378,6 +378,41 @@
     </div>
   </div>
 
+  <!-- نافذة اختيار الإضافات -->
+  <div class="modal-layer" id="customizerModal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card customizer-card" role="dialog" aria-modal="true" aria-labelledby="customizerTitle">
+      <button class="icon-btn modal-close" type="button" data-close-modal aria-label="إغلاق"><svg><use href="#i-x"/></svg></button>
+
+      <div class="customizer-hero">
+        <img id="customizerImage" src="" alt="" data-fallback>
+        <span class="cat-badge" id="customizerCategory"></span>
+      </div>
+
+      <header class="modal-head customizer-head">
+        <h2 id="customizerTitle"></h2>
+        <p id="customizerDesc"></p>
+        <span class="customizer-base" id="customizerBase"></span>
+      </header>
+
+      <div class="customizer-section">
+        <h3>أضف لمسة <small>اختياري</small></h3>
+        <div class="extra-options" id="customizerExtras"></div>
+      </div>
+
+      <div class="customizer-foot">
+        <div class="qty-control customizer-qty" id="customizerQtyControls">
+          <button type="button" data-customizer-act="dec" aria-label="تقليل الكمية"><svg><use href="#i-minus"/></svg></button>
+          <span id="customizerQty" aria-live="polite">1</span>
+          <button type="button" data-customizer-act="inc" aria-label="زيادة الكمية"><svg><use href="#i-plus"/></svg></button>
+        </div>
+        <button class="btn btn-primary customizer-add" id="customizerAdd" type="button">
+          <svg><use href="#i-bag"/></svg> أضف للسلة · <span id="customizerTotal">0 ₪</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- نافذة دخول المدير -->
   <div class="modal-layer" id="loginModal" hidden>
     <div class="modal-backdrop" data-close-modal></div>
@@ -577,6 +612,17 @@
             </label>
           </div>
         </div>
+        <div class="extras-editor">
+          <div class="extras-editor-head">
+            <div>
+              <h3>إضافات المنتج</h3>
+              <p>خيارات يختارها الزبون مع الصنف، مثل نوتيلا أو فستق. كل إضافة لها سعر مستقل.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" id="addExtraBtn"><svg><use href="#i-plus"/></svg> إضافة خيار</button>
+          </div>
+          <div class="extras-rows" id="extrasRows"></div>
+          <p class="extras-empty" id="extrasEmpty">ما في إضافات بعد. اضغط «إضافة خيار» لتضيف أول واحدة.</p>
+        </div>
         <div class="form-actions">
           <button class="btn btn-ghost" type="button" data-close-modal>إلغاء</button>
           <button class="btn btn-primary" type="submit" id="saveProductBtn">حفظ المنتج</button>
@@ -591,9 +637,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
+  <script src="js/admin.js?v=3"></script>
 </body>
 </html>

@@ -16,7 +16,8 @@
       "price": 18,
       "category": "كيك",
       "image": "images/cake.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_kunafa",
@@ -25,7 +26,8 @@
       "price": 22,
       "category": "شرقية",
       "image": "images/kunafa.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_cheesecake",
@@ -34,7 +36,8 @@
       "price": 24,
       "category": "كيك",
       "image": "images/cheesecake.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_tiramisu",
@@ -43,7 +46,8 @@
       "price": 26,
       "category": "غربية",
       "image": "images/tiramisu.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_brownie",
@@ -52,7 +56,8 @@
       "price": 20,
       "category": "غربية",
       "image": "images/brownie.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_crepe",
@@ -61,7 +66,8 @@
       "price": 25,
       "category": "غربية",
       "image": "images/crepe.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_icecream",
@@ -70,7 +76,8 @@
       "price": 14,
       "category": "آيس كريم",
       "image": "images/icecream.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_basbousa",
@@ -79,7 +86,8 @@
       "price": 16,
       "category": "شرقية",
       "image": "images/basbousa.svg",
-      "available": true
+      "available": true,
+      "extras": []
     },
     {
       "id": "p_waffle",
@@ -88,7 +96,8 @@
       "price": 23,
       "category": "غربية",
       "image": "images/waffle.svg",
-      "available": true
+      "available": true,
+      "extras": []
     }
   ],
   "updatedAt": 1796511887156
