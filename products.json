@@ -195,7 +195,56 @@
           "available": true
         }
       ]
+    },
+    {
+      "id": "p_mxcdbkkm_fn5h",
+      "name": "كوكيز كلاسيكية",
+      "description": "كوكيز مجمد للخبز في البيت بنكهات حسب اختيارك",
+      "price": 44,
+      "category": "كوكيز",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxcd9cvf_p1j8",
+          "name": "نوتيلا",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_mxcd9tih_z5ol",
+          "name": "فستق حلبي",
+          "price": 2,
+          "available": true
+        },
+        {
+          "id": "x_mxcda6w6_cf83",
+          "name": "لوتوس",
+          "price": 2,
+          "available": true
+        }
+      ]
+    },
+    {
+      "id": "p_mxcdcy6w_ldsl",
+      "name": "كوكيز بالشوفان",
+      "description": "وتذتاذفرر",
+      "price": 33,
+      "category": "كوكيز",
+      "image": "",
+      "available": true,
+      "extras": []
+    },
+    {
+      "id": "p_mxcddtk0_879n",
+      "name": "كوكيز شوكولاته",
+      "description": "نتذناذه",
+      "price": 33,
+      "category": "كوكيز",
+      "image": "",
+      "available": true,
+      "extras": []
     }
   ],
-  "updatedAt": 1796593075726
+  "updatedAt": 1796593561163
 }
