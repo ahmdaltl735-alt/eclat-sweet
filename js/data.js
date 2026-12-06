@@ -364,8 +364,33 @@ window.DEFAULT_CATALOG = {
       "category": "مخبوزات",
       "image": "",
       "available": true,
-      "extras": []
+      "extras": [
+        {
+          "id": "x_mxcdomde_yf5p",
+          "name": "نوتيلا",
+          "price": 34,
+          "available": true
+        },
+        {
+          "id": "x_mxcdp1tm_0iba",
+          "name": "فستق حلبي",
+          "price": 45,
+          "available": true
+        },
+        {
+          "id": "x_mxcdpcc8_jom0",
+          "name": "لوتوس",
+          "price": 34,
+          "available": true
+        },
+        {
+          "id": "x_mxcdpih3_smaj",
+          "name": "كرامل",
+          "price": 45,
+          "available": true
+        }
+      ]
     }
   ],
-  "updatedAt": 1796594053677
+  "updatedAt": 1796594168852
 };
