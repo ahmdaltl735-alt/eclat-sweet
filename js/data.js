@@ -1,105 +1,202 @@
 /* البيانات الافتراضية للمتجر — تُستخدم إذا تعذّر تحميل products.json */
 window.DEFAULT_CATALOG = {
-  updatedAt: 1796511887156,
-  store: {
-    name: "Èclat Sweet",
-    tagline: "حلويات طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.",
-    whatsapp: "970597828032",
-    currency: "₪",
-    deliveryFee: 5,
-    hours: "يومياً من 10 صباحاً حتى 11 مساءً",
-    note: "الأسعار شاملة الضريبة · رسوم التوصيل تُضاف عند اختيار التوصيل"
+  "store": {
+    "name": "Èclat Sweet",
+    "tagline": "حلويات طازجة تُحضَّر بمحبة، اطلب الآن ويوصلك طلبك عبر واتساب.",
+    "whatsapp": "970597828032",
+    "currency": "₪",
+    "deliveryFee": 15,
+    "hours": "يومياً من 10 صباحاً حتى 12 مساءً",
+    "note": "الأسعار شاملة الضريبة · رسوم التوصيل تُضاف عند اختيار التوصيل"
   },
-  products: [
+  "products": [
     {
-      id: "p_cake",
-      name: "كيك شوكولاتة",
-      description: "طبقات كيك شوكولاتة غنية بصوص الشوكولاتة الداكنة.",
-      price: 18,
-      category: "كيك",
-      image: "images/cake.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbun0va_o1wj",
+      "name": "تريكولاد",
+      "description": "طبقة بسكوت اوريو فوقها ثلاث طبقات من الشوكولاته الوايت و الحليب و الدارك و طبقة رقيقة من جاناش الشوكولاته",
+      "price": 25,
+      "category": "غربي",
+      "image": "images/p_mxbun0va_o1wj.jpg",
+      "available": true,
+      "extras": []
     },
     {
-      id: "p_kunafa",
-      name: "كنافة نابلسية",
-      description: "كنافة طازجة بالجبنة والقطر مع فستق حلبي.",
-      price: 22,
-      category: "شرقية",
-      image: "images/kunafa.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbutnib_0ho7",
+      "name": "سان سباستيان",
+      "description": "جبنة كريمية و لذيذة مع صوصات من اختيارك",
+      "price": 17,
+      "category": "كيك",
+      "image": "images/p_mxbutnib_0ho7.jpg",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxbupjka_abga",
+          "name": "نوتيلا",
+          "price": 1.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbur2ym_02xy",
+          "name": "فستق حلبي",
+          "price": 2.5,
+          "available": true
+        },
+        {
+          "id": "x_mxburjd1_rtgb",
+          "name": "لوتوس",
+          "price": 1.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbut5dt_3r6n",
+          "name": "بلوبري",
+          "price": 1.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbxn5xa_zw0y",
+          "name": "بسكوت اوريو",
+          "price": 0.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbxnka7_g7mo",
+          "name": "بسكوت لوتوس",
+          "price": 0.5,
+          "available": true
+        }
+      ]
     },
     {
-      id: "p_cheesecake",
-      name: "تشيز كيك لوتس",
-      description: "تشيز كيك كريمي على قاعدة بسكويت مع صوص لوتس.",
-      price: 24,
-      category: "كيك",
-      image: "images/cheesecake.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbuzxvd_az8o",
+      "name": "ميني موس ليمون و نعنع و موس بلوبري (10 حبات )",
+      "description": "موس فانيلا محشي بطبقة بلوبري على شكل جذع شجرة باللون البنفسجي و موس ليمون و نعنع على شكل قلب باللون الأصفر",
+      "price": 25,
+      "category": "غربي",
+      "image": "images/p_mxbuzxvd_az8o.jpg",
+      "available": true,
+      "extras": []
     },
     {
-      id: "p_tiramisu",
-      name: "تيراميسو",
-      description: "طبقات إسبريسو ومسكربوني مع كاكاو ونكهة القهوة.",
-      price: 26,
-      category: "غربية",
-      image: "images/tiramisu.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbv3750_ncqu",
+      "name": "سوفليه",
+      "description": "سوفليه من الشوكولاته الدارك مع طبقة ذائبة في المنتصف من الشوكولاته",
+      "price": 7,
+      "category": "غربي",
+      "image": "images/p_mxbv3750_ncqu.jpg",
+      "available": true,
+      "extras": []
     },
     {
-      id: "p_brownie",
-      name: "براوني فادج",
-      description: "براوني فادج دافئ بقطع الشوكولاتة والجوز.",
-      price: 20,
-      category: "غربية",
-      image: "images/brownie.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbv5eb6_ylh1",
+      "name": "تيراميسو 🇮🇹",
+      "description": "طبقة كريمية بداخلها طبقة بسكوت مغطس في القهوة",
+      "price": 28,
+      "category": "غربي",
+      "image": "images/p_mxbv5eb6_ylh1.jpg",
+      "available": true,
+      "extras": []
     },
     {
-      id: "p_crepe",
-      name: "كريب نوتيلا",
-      description: "كريب رقيق محشو بالنوتيلا مع موز وفراولة.",
-      price: 25,
-      category: "غربية",
-      image: "images/crepe.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbvbl7k_3238",
+      "name": "كيكة عيد ميلاد 15سم",
+      "description": "كيكة عيد ميلاد مع نكهة حسب اختيارك",
+      "price": 75,
+      "category": "كيك",
+      "image": "images/p_mxbvbl7k_3238.jpg",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxbv8l01_gl4m",
+          "name": "كيكة من شوكولاته",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_mxbv8yvu_x6wf",
+          "name": "كيكة من فانيلا",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_mxbv99k6_u674",
+          "name": "حشوة نوتيلا",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_mxbv9gl8_oq4d",
+          "name": "حشوة بلوبري",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_mxbv9n9o_3mb4",
+          "name": "حشوة كسترد فانيلا مع نوتيلا",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_mxbvabql_vbhh",
+          "name": "حشوة فستق حلبي مع كنافة ( شعرية )",
+          "price": 0,
+          "available": true
+        }
+      ]
     },
     {
-      id: "p_icecream",
-      name: "آيس كريم فانيلا",
-      description: "سكوب فانيلا كريمي مع صوص الشوكولاتة وقطع اللوز.",
-      price: 14,
-      category: "آيس كريم",
-      image: "images/icecream.svg",
-      available: true,
-      extras: []
-    },
-    {
-      id: "p_basbousa",
-      name: "بسبوسة بالسمسم",
-      description: "بسبوسة طرية بالقطر مع لوز محمص وجوز الهند.",
-      price: 16,
-      category: "شرقية",
-      image: "images/basbousa.svg",
-      available: true,
-      extras: []
-    },
-    {
-      id: "p_waffle",
-      name: "وافل بالشوكولاتة",
-      description: "وافل مقرمش بصوص الشوكولاتة والفراولة والكريمة.",
-      price: 23,
-      category: "غربية",
-      image: "images/waffle.svg",
-      available: true,
-      extras: []
+      "id": "p_mxbvfse4_73fb",
+      "name": "كريب",
+      "description": "كريب طري مع صوصات من اختيارك",
+      "price": 10,
+      "category": "غربي",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxbvcv5e_6qoh",
+          "name": "نوتيلا",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_mxbvd3i3_cnb5",
+          "name": "فستق حلبي",
+          "price": 2,
+          "available": true
+        },
+        {
+          "id": "x_mxbvdcdg_47gy",
+          "name": "لوتوس",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_mxbvdhz5_9elr",
+          "name": "كسترد",
+          "price": 1.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbvdtzg_2e8z",
+          "name": "بلوبري",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_mxbve3en_2gww",
+          "name": "بسكوت اوريو مطحون",
+          "price": 0.5,
+          "available": true
+        },
+        {
+          "id": "x_mxbvekox_m9nm",
+          "name": "بسكوت لوتوس مطحون",
+          "price": 0.5,
+          "available": true
+        }
+      ]
     }
-  ]
+  ],
+  "updatedAt": 1796582662328
 };
