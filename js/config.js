@@ -19,6 +19,8 @@ window.APP_CONFIG = {
     cart: "matam.cart.v1",
     adminSession: "matam.admin.v1",
     password: "matam.password.v1",
-    customerName: "matam.customer.v1"
+    customerName: "matam.customer.v1",
+    publish: "matam.publish.v1",
+    publishToken: "matam.publish.token.v1"
   }
 };

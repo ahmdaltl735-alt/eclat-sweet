@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
 
@@ -455,6 +455,8 @@
       </nav>
       <div class="admin-top-actions">
         <span class="save-state" id="saveState">محفوظ على هذا الجهاز</span>
+        <span class="publish-state" id="publishState" aria-live="polite" hidden></span>
+        <button class="icon-btn publish-now-btn" type="button" data-publish-now title="نشر الآن" aria-label="نشر الآن"><svg><use href="#i-upload"/></svg></button>
         <button class="icon-btn" type="button" data-admin-logout title="تسجيل الخروج" aria-label="تسجيل الخروج"><svg><use href="#i-logout"/></svg></button>
         <button class="icon-btn" type="button" data-admin-close title="رجوع للمتجر" aria-label="رجوع للمتجر"><svg><use href="#i-x"/></svg></button>
       </div>
@@ -472,7 +474,7 @@
         </div>
         <div class="admin-note">
           <svg><use href="#i-spark"/></svg>
-          <span>التعديلات تُحفظ تلقائياً على هذا الجهاز. لنشرها لكل الزبائن، افتح تبويب «النشر والنسخ».</span>
+          <span>التعديلات تُحفظ محلياً فوراً، وتُنشر للزبائن تلقائياً بعد دقيقة إذا كان النشر مربوطاً بـ GitHub. راجع تبويب «النشر».</span>
         </div>
         <div class="admin-products" id="adminProducts"></div>
         <div class="empty-state admin-empty" id="adminEmpty" hidden>
@@ -528,31 +530,61 @@
       <section class="admin-view" data-admin-view="backup" hidden>
         <div class="admin-view-head">
           <div>
-            <h1>النشر والنسخ الاحتياطي</h1>
-            <p>خطوات بسيطة لتظهر تعديلاتك لكل الزبائن.</p>
+            <h1>النشر للجميع</h1>
+            <p>التعديلات تُرفع تلقائياً إلى GitHub وتظهر للزبائن خلال دقيقة تقريباً.</p>
           </div>
+          <button class="btn btn-primary" type="button" data-publish-now><svg><use href="#i-upload"/></svg> نشر الآن</button>
         </div>
 
-        <div class="publish-grid">
-          <article class="card publish-card">
-            <span class="step-badge">1</span>
-            <h2>نزّل ملف المنتجات</h2>
-            <p>يحتوي الأسعار والأسماء والصور وإعدادات المتجر بشكلها الحالي.</p>
-            <button class="btn btn-primary" type="button" id="downloadCatalog"><svg><use href="#i-download"/></svg> تنزيل products.json</button>
-            <button class="link-btn" type="button" id="copyCatalog"><svg><use href="#i-copy"/></svg> أو نسخ المحتوى</button>
-          </article>
-          <article class="card publish-card">
-            <span class="step-badge">2</span>
-            <h2>استبدل الملف في GitHub</h2>
-            <p>افتح مستودع المشروع، اضغط على <code>products.json</code> ثم استبدل محتواه بالمحتوى الجديد واعمل Commit.</p>
-            <a class="btn btn-outline" href="https://github.com" target="_blank" rel="noopener">فتح GitHub <svg><use href="#i-arrow-left"/></svg></a>
-          </article>
-          <article class="card publish-card">
-            <span class="step-badge">3</span>
-            <h2>انتظر التحديث</h2>
-            <p>GitHub Pages يحدّث الموقع خلال دقيقة تقريباً. الزبائن راح يشوفوا الأسعار الجديدة بعد إعادة تحميل الصفحة.</p>
-          </article>
+        <div class="card publish-status-card">
+          <div class="publish-status-head">
+            <div>
+              <h2 id="publishStatusTitle">حالة النشر</h2>
+              <p class="card-sub" id="publishStatusText">أضف رمز GitHub مرة واحدة ليبدأ النشر التلقائي.</p>
+            </div>
+            <span class="publish-badge is-unconfigured" id="publishBadge">غير مربوط</span>
+          </div>
+          <div class="publish-actions">
+            <button class="btn btn-primary" type="button" data-publish-now><svg><use href="#i-upload"/></svg> نشر الآن</button>
+            <button class="btn btn-outline" type="button" id="publishRetry" hidden><svg><use href="#i-refresh"/></svg> إعادة المحاولة</button>
+            <a class="btn btn-ghost" id="openLiveSite" href="https://ahmdaltl735-alt.github.io/eclat-sweet/" target="_blank" rel="noopener">فتح الموقع <svg><use href="#i-arrow-left"/></svg></a>
+          </div>
+          <p class="backup-meta" id="publishMeta"></p>
         </div>
+
+        <form class="card settings-card" id="publishForm">
+          <h2>ربط GitHub</h2>
+          <p class="card-sub">أنشئ رمزاً خاصاً بالمستودع مرة واحدة، والصقه هنا. الرمز يبقى على جهازك فقط ولا يُرفع مع الموقع.</p>
+          <div class="form-grid">
+            <label class="field"><span>المستخدم أو المؤسسة</span><input id="pubOwner" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span>اسم المستودع</span><input id="pubRepo" dir="ltr" required maxlength="100" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span>الفرع</span><input id="pubBranch" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false" placeholder="main"></label>
+            <label class="field"><span>رمز GitHub</span><input id="pubToken" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_..."><small>Fine-grained token بصلاحية <b>Contents: Read and write</b> على هذا المستودع فقط. <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">إنشاء رمز</a></small></label>
+            <label class="switch-row field-full">
+              <span class="switch"><input type="checkbox" id="pubAuto" checked><span class="track"></span></span>
+              <span>نشر تلقائي بعد كل تعديل (خلال دقيقة)</span>
+            </label>
+            <label class="switch-row field-full">
+              <span class="switch"><input type="checkbox" id="pubRemember" checked><span class="track"></span></span>
+              <span>تذكّر الرمز على هذا الجهاز</span>
+            </label>
+          </div>
+          <p class="form-error" id="publishError" hidden></p>
+          <div class="form-actions">
+            <button class="btn btn-outline" type="button" id="testPublish"><svg><use href="#i-refresh"/></svg> اختبار الاتصال</button>
+            <button class="btn btn-primary" type="submit">حفظ الإعدادات</button>
+            <button class="btn btn-ghost" type="button" id="forgetToken">حذف الرمز من هذا الجهاز</button>
+          </div>
+        </form>
+
+        <details class="card publish-manual">
+          <summary>النشر اليدوي (احتياطي)</summary>
+          <p class="card-sub">إذا تعذّر الربط، نزّل <code>products.json</code> واستبدل الملف في GitHub يدوياً.</p>
+          <div class="backup-actions">
+            <button class="btn btn-outline" type="button" id="downloadCatalog"><svg><use href="#i-download"/></svg> تنزيل products.json</button>
+            <button class="btn btn-outline" type="button" id="copyCatalog"><svg><use href="#i-copy"/></svg> نسخ المحتوى</button>
+          </div>
+        </details>
 
         <div class="card">
           <h2>نسخة احتياطية / استيراد</h2>
@@ -570,7 +602,7 @@
 
         <div class="card danger-card">
           <h2>منطقة الخطر</h2>
-          <p class="card-sub">حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة من هذا الجهاز.</p>
+          <p class="card-sub">حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز.</p>
           <button class="btn btn-danger" type="button" id="resetAll"><svg><use href="#i-trash"/></svg> مسح كل البيانات المحلية</button>
         </div>
       </section>
@@ -637,9 +669,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=4"></script>
-  <script src="js/data.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
-  <script src="js/admin.js?v=4"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script src="js/admin.js?v=5"></script>
 </body>
 </html>

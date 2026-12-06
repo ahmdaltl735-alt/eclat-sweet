@@ -9,11 +9,33 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  const PUBLISH_DEFAULTS = {
+    owner: "ahmdaltl735-alt",
+    repo: "eclat-sweet",
+    branch: "main",
+    auto: true,
+    remember: true,
+    lastPublishedAt: 0,
+    lastCommit: ""
+  };
+  const AUTO_PUBLISH_DELAY = 60000;
+
   const state = {
     tab: "products",
     editingId: null,
     editingImage: "",
-    editingExtras: []
+    editingExtras: [],
+    publish: {
+      settings: { ...PUBLISH_DEFAULTS },
+      token: "",
+      dirty: false,
+      running: false,
+      timer: null,
+      lastPublishedAt: 0,
+      lastCommit: "",
+      status: "idle",
+      message: ""
+    }
   };
 
   /* ============================ SHA-256 ============================ */
@@ -252,6 +274,9 @@
     renderAdminProducts();
     fillSettings();
     renderBackupMeta();
+    refreshPublishDirtyState();
+    fillPublishForm();
+    renderPublishMeta();
     setSaveState(true);
     window.setTimeout(() => {
       const activeTab = panel.querySelector(".admin-tab.is-active");
@@ -290,7 +315,12 @@
     });
     if (tab === "products") renderAdminProducts();
     if (tab === "settings") fillSettings();
-    if (tab === "backup") renderBackupMeta();
+    if (tab === "backup") {
+      renderBackupMeta();
+      refreshPublishDirtyState();
+      fillPublishForm();
+      renderPublishMeta();
+    }
   }
 
   /* ============================ المنتجات ============================ */
@@ -352,16 +382,24 @@
   function setSaveState(ok) {
     const element = $("#saveState");
     if (!element) return;
-    element.textContent = ok ? "محفوظ على هذا الجهاز" : "تعذّر الحفظ — المساحة ممتلئة";
-    element.classList.toggle("is-error", !ok);
+    if (!ok) {
+      element.textContent = "تعذّر الحفظ — المساحة ممتلئة";
+      element.classList.add("is-error");
+      return;
+    }
+    element.classList.toggle("is-error", false);
+    element.textContent = state.publish.dirty && isPublishReady()
+      ? "محفوظ محلياً — بانتظار النشر"
+      : "محفوظ على هذا الجهاز";
   }
 
   function persistCatalog(successMessage) {
     const result = Shop.applyCatalog(Shop.getCatalog(), { persist: true });
-    setSaveState(result.saved);
     renderAdminProducts();
     fillSettings();
     renderBackupMeta();
+    if (result.saved) markCatalogDirty();
+    setSaveState(result.saved);
     if (result.saved && successMessage) Shop.toast(successMessage, "success");
     return result.saved;
   }
@@ -701,6 +739,627 @@
     element.textContent = `${catalog.products.length} منتج · ${categories.size} أقسام · حجم البيانات ~ ${formatBytes(size)} · آخر تعديل: ${formatDate(catalog.updatedAt)}${warning}`;
   }
 
+  /* ---------- إعدادات النشر ---------- */
+
+  function textToBase64(text) {
+    const bytes = new TextEncoder().encode(String(text));
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let index = 0; index < bytes.length; index += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(index, index + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function branchPath(branch) {
+    return String(branch || "main").split("/").map(encodeURIComponent).join("/");
+  }
+
+  function readStoredToken(store) {
+    try {
+      const raw = store.getItem(CFG.storage.publishToken);
+      if (!raw) return "";
+      try {
+        return String(JSON.parse(raw) || "");
+      } catch (error) {
+        return String(raw);
+      }
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function writeStoredToken(store, token) {
+    try {
+      if (token) store.setItem(CFG.storage.publishToken, JSON.stringify(token));
+      else store.removeItem(CFG.storage.publishToken);
+    } catch (error) {
+      /* تجاهل */
+    }
+  }
+
+  function loadPublishSettings() {
+    const stored = Shop.storage.get(CFG.storage.publish, null);
+    const source = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    const settings = { ...PUBLISH_DEFAULTS, ...source };
+    settings.owner = String(settings.owner || "").trim();
+    settings.repo = String(settings.repo || "").trim();
+    settings.branch = String(settings.branch || "main").trim() || "main";
+    settings.auto = settings.auto !== false;
+    settings.remember = settings.remember !== false;
+    settings.lastPublishedAt = Number(settings.lastPublishedAt) || 0;
+    settings.lastCommit = String(settings.lastCommit || "");
+    state.publish.settings = settings;
+    state.publish.lastPublishedAt = settings.lastPublishedAt;
+    state.publish.lastCommit = settings.lastCommit;
+    state.publish.token = settings.remember
+      ? (readStoredToken(localStorage) || readStoredToken(sessionStorage))
+      : readStoredToken(sessionStorage);
+    state.publish.status = isPublishReady() ? "ready" : "unconfigured";
+  }
+
+  function persistPublishSettings() {
+    const settings = state.publish.settings;
+    Shop.storage.set(CFG.storage.publish, {
+      owner: settings.owner,
+      repo: settings.repo,
+      branch: settings.branch,
+      auto: settings.auto,
+      remember: settings.remember,
+      lastPublishedAt: settings.lastPublishedAt,
+      lastCommit: settings.lastCommit
+    });
+    if (state.publish.token) {
+      if (settings.remember) {
+        writeStoredToken(localStorage, state.publish.token);
+        writeStoredToken(sessionStorage, "");
+      } else {
+        writeStoredToken(sessionStorage, state.publish.token);
+        writeStoredToken(localStorage, "");
+      }
+    } else {
+      writeStoredToken(localStorage, "");
+      writeStoredToken(sessionStorage, "");
+    }
+    state.publish.lastPublishedAt = Number(settings.lastPublishedAt) || 0;
+    state.publish.lastCommit = String(settings.lastCommit || "");
+  }
+
+  function isPublishReady() {
+    const settings = state.publish.settings;
+    return Boolean(state.publish.token && settings.owner && settings.repo && settings.branch);
+  }
+
+  function fillPublishForm() {
+    const settings = state.publish.settings;
+    const fields = {
+      pubOwner: settings.owner,
+      pubRepo: settings.repo,
+      pubBranch: settings.branch
+    };
+    Object.keys(fields).forEach((id) => {
+      const input = document.getElementById(id);
+      if (input) input.value = fields[id];
+    });
+    const auto = document.getElementById("pubAuto");
+    const remember = document.getElementById("pubRemember");
+    if (auto) auto.checked = settings.auto;
+    if (remember) remember.checked = settings.remember;
+    const token = document.getElementById("pubToken");
+    if (token) {
+      token.value = "";
+      token.placeholder = state.publish.token ? "رمز محفوظ — اتركه فارغاً للإبقاء عليه" : "github_pat_...";
+    }
+    const error = document.getElementById("publishError");
+    if (error) error.hidden = true;
+  }
+
+  function readPublishForm() {
+    return {
+      owner: ($("#pubOwner") && $("#pubOwner").value.trim()) || "",
+      repo: ($("#pubRepo") && $("#pubRepo").value.trim()) || "",
+      branch: ($("#pubBranch") && $("#pubBranch").value.trim()) || "main",
+      token: ($("#pubToken") && $("#pubToken").value.trim()) || "",
+      auto: Boolean($("#pubAuto") && $("#pubAuto").checked),
+      remember: Boolean($("#pubRemember") && $("#pubRemember").checked)
+    };
+  }
+
+  function showPublishError(message) {
+    const error = $("#publishError");
+    if (error) {
+      error.textContent = message;
+      error.hidden = false;
+    }
+    Shop.toast(message, "error");
+  }
+
+  function applyPublishForm(options) {
+    const opts = options || {};
+    const form = readPublishForm();
+    if (!form.owner || !form.repo) {
+      if (!opts.silent) showPublishError("اكتب اسم المستخدم واسم المستودع أولاً.");
+      return false;
+    }
+    if (form.token) state.publish.token = form.token;
+    if (!state.publish.token) {
+      if (!opts.silent) showPublishError("أضف رمز GitHub أولاً حتى تعمل عملية النشر.");
+      return false;
+    }
+    state.publish.settings = {
+      ...state.publish.settings,
+      owner: form.owner,
+      repo: form.repo,
+      branch: form.branch,
+      auto: form.auto,
+      remember: form.remember
+    };
+    persistPublishSettings();
+    if (!form.auto) clearPublishTimer();
+    if (!opts.skipSchedule && state.publish.dirty && form.auto && isPublishReady()) {
+      scheduleAutoPublish();
+    } else {
+      renderPublishMeta();
+    }
+    if (!opts.silent) Shop.toast("تم حفظ إعدادات النشر", "success");
+    return true;
+  }
+
+  function savePublishForm(event) {
+    event.preventDefault();
+    if (applyPublishForm()) {
+      if (!state.publish.dirty) {
+        state.publish.status = isPublishReady() ? "ready" : "unconfigured";
+        state.publish.message = "";
+      }
+      renderPublishMeta();
+    }
+  }
+
+  function savePublishToggles() {
+    const auto = $("#pubAuto");
+    const remember = $("#pubRemember");
+    if (auto) state.publish.settings.auto = auto.checked;
+    if (remember) state.publish.settings.remember = remember.checked;
+    persistPublishSettings();
+    if (!state.publish.settings.auto) {
+      clearPublishTimer();
+    } else if (state.publish.dirty && isPublishReady()) {
+      scheduleAutoPublish();
+      return;
+    }
+    renderPublishMeta();
+  }
+
+  function forgetPublishToken() {
+    if (!window.confirm("حذف رمز GitHub من هذا الجهاز؟ سيتوقف النشر التلقائي حتى تضيف رمزاً جديداً.")) return;
+    state.publish.token = "";
+    clearPublishTimer();
+    persistPublishSettings();
+    state.publish.status = "unconfigured";
+    state.publish.message = "";
+    const input = $("#pubToken");
+    if (input) {
+      input.value = "";
+      input.placeholder = "github_pat_...";
+    }
+    renderPublishMeta();
+    Shop.toast("تم حذف الرمز من هذا الجهاز", "success");
+  }
+
+  /* ---------- حالة النشر ---------- */
+
+  function refreshPublishDirtyState() {
+    const catalog = Shop.getCatalog();
+    if (catalog && state.publish.lastPublishedAt && Number(catalog.updatedAt) > state.publish.lastPublishedAt) {
+      state.publish.dirty = true;
+    }
+    if (state.publish.dirty && isPublishReady() && state.publish.settings.auto && !state.publish.timer && !state.publish.running) {
+      scheduleAutoPublish();
+    }
+  }
+
+  function clearPublishTimer() {
+    if (state.publish.timer) {
+      window.clearTimeout(state.publish.timer);
+      state.publish.timer = null;
+    }
+  }
+
+  function scheduleAutoPublish() {
+    clearPublishTimer();
+    if (!isPublishReady() || !state.publish.settings.auto || state.publish.running) {
+      renderPublishMeta();
+      return;
+    }
+    state.publish.status = "dirty";
+    state.publish.timer = window.setTimeout(() => {
+      state.publish.timer = null;
+      publishNow({ auto: true });
+    }, AUTO_PUBLISH_DELAY);
+    renderPublishMeta();
+  }
+
+  function markCatalogDirty() {
+    state.publish.dirty = true;
+    state.publish.status = isPublishReady() ? "dirty" : "unconfigured";
+    if (isPublishReady() && state.publish.settings.auto) scheduleAutoPublish();
+    else renderPublishMeta();
+  }
+
+  function publishStatusInfo() {
+    const publish = state.publish;
+    if (publish.running || publish.status === "publishing") {
+      return {
+        key: "publishing",
+        badge: "جاري النشر...",
+        title: "جاري رفع التعديلات إلى GitHub",
+        text: publish.message || "لا تغلق الصفحة حتى ينتهي النشر."
+      };
+    }
+    if (!isPublishReady()) {
+      return {
+        key: "unconfigured",
+        badge: "غير مربوط",
+        title: "اربط اللوحة بـ GitHub مرة واحدة",
+        text: "أضف رمز GitHub أدناه، وبعدها كل تعديل يُنشر تلقائياً للزبائن."
+      };
+    }
+    if (publish.status === "error") {
+      return {
+        key: "error",
+        badge: "فشل النشر",
+        title: "تعذّر النشر",
+        text: publish.message || "تحقق من الاتصال وإعدادات GitHub ثم أعد المحاولة."
+      };
+    }
+    if (publish.dirty) {
+      if (publish.settings.auto && publish.timer) {
+        return {
+          key: "pending",
+          badge: "سيتم النشر قريباً",
+          title: "توجد تعديلات غير منشورة",
+          text: "سيتم رفعها تلقائياً خلال دقيقة تقريباً. أو اضغط «نشر الآن» للاستعجال."
+        };
+      }
+      return {
+        key: "dirty",
+        badge: "غير منشور",
+        title: "توجد تعديلات غير منشورة",
+        text: "اضغط «نشر الآن» ليراها الزبائن، أو فعّل النشر التلقائي من الإعدادات."
+      };
+    }
+    if (publish.lastPublishedAt) {
+      return {
+        key: "published",
+        badge: "منشور للجميع",
+        title: "آخر نسخة منشورة",
+        text: publish.message || "الموقع محدّث. قد يحتاج الزوار تحديث الصفحة فقط."
+      };
+    }
+    return {
+      key: "ready",
+      badge: "جاهز",
+      title: "النشر جاهز",
+      text: "أي تعديل جديد سيُنشر تلقائياً بعد دقيقة تقريباً."
+    };
+  }
+
+  function liveSiteUrl() {
+    if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname)) {
+      return new URL(".", location.href).href;
+    }
+    const settings = state.publish.settings;
+    return `https://${settings.owner}.github.io/${settings.repo}/`;
+  }
+
+  function renderPublishMeta() {
+    const info = publishStatusInfo();
+    const badge = $("#publishBadge");
+    if (badge) {
+      badge.textContent = info.badge;
+      badge.className = `publish-badge is-${info.key}`;
+    }
+    const title = $("#publishStatusTitle");
+    if (title) title.textContent = info.title;
+    const text = $("#publishStatusText");
+    if (text) text.textContent = info.text;
+    const meta = $("#publishMeta");
+    if (meta) {
+      const settings = state.publish.settings;
+      const parts = [];
+      if (settings.owner && settings.repo) parts.push(`${settings.owner}/${settings.repo}`);
+      if (settings.branch) parts.push(`الفرع ${settings.branch}`);
+      parts.push(state.publish.lastPublishedAt
+        ? `آخر نشر: ${formatDate(state.publish.lastPublishedAt)}`
+        : "لم يتم النشر بعد");
+      meta.textContent = parts.join(" · ");
+    }
+    const top = $("#publishState");
+    if (top) {
+      top.textContent = info.badge;
+      top.className = `publish-state is-${info.key}`;
+      top.hidden = false;
+    }
+    const retry = $("#publishRetry");
+    if (retry) retry.hidden = info.key !== "error";
+    $$("[data-publish-now]").forEach((button) => {
+      button.disabled = state.publish.running;
+    });
+    const open = $("#openLiveSite");
+    if (open) open.href = liveSiteUrl();
+  }
+
+  /* ---------- GitHub API ---------- */
+
+  function githubApiBase() {
+    return String(window.__GITHUB_API_BASE__ || "https://api.github.com").replace(/\/+$/, "");
+  }
+
+  function repoApiPath() {
+    const settings = state.publish.settings;
+    return `/repos/${encodeURIComponent(settings.owner)}/${encodeURIComponent(settings.repo)}`;
+  }
+
+  async function githubRequest(path, options) {
+    const opts = options || {};
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${state.publish.token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(opts.body ? { "Content-Type": "application/json" } : {}),
+      ...(opts.headers || {})
+    };
+    let response;
+    try {
+      response = await fetch(`${githubApiBase()}${path}`, {
+        method: opts.method || "GET",
+        headers,
+        body: opts.body,
+        cache: "no-store"
+      });
+    } catch (error) {
+      const networkError = new Error("تعذّر الاتصال بـ GitHub. تحقق من الإنترنت ثم أعد المحاولة.");
+      networkError.network = true;
+      throw networkError;
+    }
+    const raw = await response.text();
+    let data = null;
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+      } catch (error) {
+        data = { message: raw };
+      }
+    }
+    if (!response.ok) {
+      const error = new Error((data && data.message) || `GitHub HTTP ${response.status}`);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
+  }
+
+  function publishErrorText(error) {
+    if (error && error.network) return error.message;
+    if (!navigator.onLine) return "لا يوجد اتصال بالإنترنت. التعديلات محفوظة محلياً، وجرّب النشر لاحقاً.";
+    if (error && error.status === 401) return "رمز GitHub غير صحيح أو منتهي الصلاحية. حدّث الرمز من إعدادات النشر.";
+    if (error && error.status === 403) return "الرمز لا يملك صلاحية الكتابة على هذا المستودع، أو تم تجاوز حد GitHub. تأكد من صلاحية Contents: Read and write.";
+    if (error && error.status === 404) return "المستودع أو الفرع غير موجود. تأكد من اسم المستخدم والمستودع والفرع.";
+    if (error && (error.status === 409 || error.status === 422)) return "تعارض مع تعديل آخر على المستودع. أعد المحاولة بعد لحظة.";
+    if (error && error.status === 413) return "حجم الملفات أكبر من المسموح. جرّب صوراً أصغر.";
+    return (error && error.message) || "تعذّر النشر. تحقق من الاتصال وإعدادات GitHub.";
+  }
+
+  async function testPublishConnection() {
+    const button = $("#testPublish");
+    if (button) {
+      button.disabled = true;
+      button.textContent = "جاري الاختبار...";
+    }
+    const errorBox = $("#publishError");
+    if (errorBox) errorBox.hidden = true;
+    try {
+      if (!applyPublishForm({ silent: true, skipSchedule: true })) {
+        throw new Error("أكمل اسم المستودع ورمز GitHub أولاً.");
+      }
+      const repo = await githubRequest(repoApiPath());
+      await githubRequest(`${repoApiPath()}/git/ref/heads/${branchPath(state.publish.settings.branch)}`);
+      if (repo && repo.permissions && repo.permissions.push === false) {
+        throw new Error("الرمز يقرأ المستودع لكن لا يملك صلاحية الكتابة. فعّل Contents: Read and write.");
+      }
+      await githubRequest(`${repoApiPath()}/git/blobs`, {
+        method: "POST",
+        body: JSON.stringify({ content: textToBase64("test"), encoding: "base64" })
+      });
+      state.publish.status = "ready";
+      state.publish.message = "";
+      renderPublishMeta();
+      Shop.toast(`الاتصال ناجح — ${repo.full_name || state.publish.settings.repo}`, "success");
+      if (state.publish.dirty && state.publish.settings.auto) scheduleAutoPublish();
+    } catch (error) {
+      state.publish.status = "error";
+      state.publish.message = publishErrorText(error);
+      renderPublishMeta();
+      showPublishError(state.publish.message);
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = "اختبار الاتصال";
+      }
+    }
+  }
+
+  async function commitFiles(files, message) {
+    const base = repoApiPath();
+    const branch = state.publish.settings.branch;
+    let lastError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const ref = await githubRequest(`${base}/git/ref/heads/${branchPath(branch)}`);
+        const headSha = ref && ref.object && ref.object.sha;
+        if (!headSha) throw new Error("تعذّر قراءة آخر Commit من GitHub.");
+        const headCommit = await githubRequest(`${base}/git/commits/${headSha}`);
+        const baseTree = headCommit && headCommit.tree && headCommit.tree.sha;
+        if (!baseTree) throw new Error("تعذّر قراءة شجرة الملفات من GitHub.");
+
+        const tree = [];
+        for (const file of files) {
+          const blob = await githubRequest(`${base}/git/blobs`, {
+            method: "POST",
+            body: JSON.stringify({ content: file.content, encoding: "base64" })
+          });
+          tree.push({ path: file.path, mode: "100644", type: "blob", sha: blob.sha });
+        }
+
+        const newTree = await githubRequest(`${base}/git/trees`, {
+          method: "POST",
+          body: JSON.stringify({ base_tree: baseTree, tree })
+        });
+        const commit = await githubRequest(`${base}/git/commits`, {
+          method: "POST",
+          body: JSON.stringify({ message, tree: newTree.sha, parents: [headSha] })
+        });
+        await githubRequest(`${base}/git/refs/heads/${branchPath(branch)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ sha: commit.sha, force: false })
+        });
+        return commit;
+      } catch (error) {
+        lastError = error;
+        if (attempt === 0 && (error.status === 409 || error.status === 422)) continue;
+        throw error;
+      }
+    }
+    throw lastError || new Error("تعذّر النشر.");
+  }
+
+  async function publishNow(options) {
+    const opts = options || {};
+    if (state.publish.running) return;
+    if (!isPublishReady()) {
+      Shop.toast("أضف رمز GitHub أولاً من إعدادات النشر", "error");
+      switchTab("backup");
+      window.setTimeout(() => {
+        const input = $("#pubToken");
+        if (input) input.focus();
+      }, 150);
+      return;
+    }
+
+    clearPublishTimer();
+    state.publish.running = true;
+    state.publish.status = "publishing";
+    state.publish.message = opts.auto ? "النشر التلقائي بدأ..." : "جاري تجهيز البيانات...";
+    renderPublishMeta();
+
+    try {
+      const catalog = Shop.getCatalog();
+      if (!catalog || !Array.isArray(catalog.products)) throw new Error("لا توجد بيانات لنشرها.");
+      const publishedAt = Math.max(Date.now(), (Number(catalog.updatedAt) || 0) + 1);
+      catalog.updatedAt = publishedAt;
+
+      const imageFiles = [];
+      const imagePaths = new Set();
+      const imageUpdates = [];
+      const productsForPublish = catalog.products.map((product) => ({ ...product }));
+      const dataImages = productsForPublish.filter((product) => /^data:image\//i.test(String(product.image || "")));
+      dataImages.forEach((product, index) => {
+        const match = /^data:([^;]+);base64,([\s\S]+)$/i.exec(String(product.image || ""));
+        if (!match) return;
+        const mime = match[1].toLowerCase();
+        const extension = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+        const base64 = match[2].replace(/\s+/g, "");
+        const hash = sha256(base64).slice(0, 12);
+        const safeId = String(product.id || "product").replace(/[^a-zA-Z0-9_-]/g, "-");
+        const path = `images/${safeId}-${hash}.${extension}`;
+        if (!imagePaths.has(path)) {
+          imageFiles.push({ path, content: base64 });
+          imagePaths.add(path);
+        }
+        imageUpdates.push({ id: product.id, path });
+        product.image = path;
+        state.publish.message = `تجهيز الصور ${index + 1}/${dataImages.length}...`;
+        renderPublishMeta();
+      });
+
+      const payload = {
+        store: catalog.store,
+        products: productsForPublish,
+        updatedAt: publishedAt
+      };
+      const json = `${JSON.stringify(payload, null, 2)}\n`;
+      const dataJs = `/* البيانات الافتراضية للمتجر — تُستخدم إذا تعذّر تحميل products.json */\nwindow.DEFAULT_CATALOG = ${JSON.stringify(payload, null, 2)};\n`;
+
+      const files = imageFiles.map((file) => ({ path: file.path, content: file.content }));
+      files.push({ path: "products.json", content: textToBase64(json) });
+      files.push({ path: "js/data.js", content: textToBase64(dataJs) });
+
+      state.publish.message = "جاري إنشاء Commit على GitHub...";
+      renderPublishMeta();
+      const commit = await commitFiles(files, `نشر تحديثات المتجر — ${formatDate(publishedAt)}`);
+
+      imageUpdates.forEach(({ id, path }) => {
+        const product = catalog.products.find((item) => item.id === id);
+        if (product) product.image = path;
+      });
+      const localSaved = Shop.storage.set(CFG.storage.catalog, catalog);
+      state.publish.settings.lastPublishedAt = publishedAt;
+      state.publish.settings.lastCommit = commit.sha;
+      state.publish.lastPublishedAt = publishedAt;
+      state.publish.lastCommit = commit.sha;
+      state.publish.dirty = false;
+      state.publish.status = "published";
+      state.publish.message = localSaved
+        ? "تم النشر بنجاح. GitHub Pages يحدّث الموقع خلال دقيقة تقريباً."
+        : "تم النشر على GitHub، لكن تعذّر تحديث النسخة المحلية. حدّث الصفحة لاحقاً.";
+      persistPublishSettings();
+      renderAdminProducts();
+      Shop.refreshStore();
+      setSaveState(true);
+      Shop.toast("تم النشر للجميع — سيظهر التحديث خلال دقيقة", "success");
+      renderPublishMeta();
+      verifyPublished(publishedAt);
+    } catch (error) {
+      state.publish.status = "error";
+      state.publish.message = publishErrorText(error);
+      state.publish.dirty = true;
+      Shop.toast(state.publish.message, "error");
+      renderPublishMeta();
+    } finally {
+      state.publish.running = false;
+      renderPublishMeta();
+    }
+  }
+
+  async function verifyPublished(publishedAt) {
+    if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname)) return;
+    const url = new URL("products.json", location.href).href;
+    const deadline = Date.now() + 180000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      if (state.publish.lastPublishedAt !== publishedAt) return;
+      try {
+        const response = await fetch(`${url}?ts=${Date.now()}`, { cache: "no-store" });
+        if (!response.ok) continue;
+        const data = await response.json();
+        if (Number(data.updatedAt) >= publishedAt) {
+          state.publish.status = "published";
+          state.publish.message = "تم النشر ويظهر للزوار الآن.";
+          renderPublishMeta();
+          Shop.toast("تم التأكد من ظهور التحديث على الموقع", "success");
+          return;
+        }
+      } catch (error) {
+        /* نعيد المحاولة */
+      }
+    }
+    if (state.publish.lastPublishedAt !== publishedAt) return;
+    state.publish.message = "تم الحفظ على GitHub، لكن الموقع لم يحدّث بعد. انتظر دقيقة إضافية أو افتح الرابط.";
+    renderPublishMeta();
+  }
+
   function downloadCatalog() {
     const payload = publishedPayload();
     downloadJson("products.json", JSON.stringify(payload, null, 2) + "\n");
@@ -755,10 +1414,11 @@
           return;
         }
         const result = Shop.applyCatalog(candidate, { persist: true });
-        setSaveState(result.saved);
         renderAdminProducts();
         fillSettings();
         renderBackupMeta();
+        if (result.saved) markCatalogDirty();
+        setSaveState(result.saved);
         Shop.toast(result.saved ? "تم استيراد البيانات بنجاح" : "تم الاستيراد لكن تعذّر الحفظ", result.saved ? "success" : "error");
       } catch (error) {
         Shop.toast(error.message || "تعذّر قراءة الملف", "error");
@@ -782,10 +1442,17 @@
   }
 
   function resetAll() {
-    if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة من هذا الجهاز. هل أنت متأكد؟")) return;
-    ["catalog", "cart", "password", "customerName"].forEach((key) => {
+    if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
+    ["catalog", "cart", "password", "customerName", "publish", "publishToken"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
+    try {
+      sessionStorage.removeItem(CFG.storage.publishToken);
+      sessionStorage.removeItem(CFG.storage.adminSession);
+    } catch (error) {
+      /* تجاهل */
+    }
+    clearPublishTimer();
     setSession(false);
     window.location.reload();
   }
@@ -935,6 +1602,33 @@
     const passwordForm = $("#passwordForm");
     if (passwordForm) passwordForm.addEventListener("submit", changePassword);
 
+    const publishForm = $("#publishForm");
+    if (publishForm) publishForm.addEventListener("submit", savePublishForm);
+
+    const testPublishButton = $("#testPublish");
+    if (testPublishButton) testPublishButton.addEventListener("click", testPublishConnection);
+
+    const forgetTokenButton = $("#forgetToken");
+    if (forgetTokenButton) forgetTokenButton.addEventListener("click", forgetPublishToken);
+
+    $$("[data-publish-now]").forEach((button) => {
+      button.addEventListener("click", () => publishNow({ auto: false }));
+    });
+
+    const publishRetry = $("#publishRetry");
+    if (publishRetry) publishRetry.addEventListener("click", () => publishNow({ auto: false }));
+
+    ["pubAuto", "pubRemember"].forEach((id) => {
+      const input = document.getElementById(id);
+      if (input) input.addEventListener("change", savePublishToggles);
+    });
+
+    window.addEventListener("online", () => {
+      if (state.publish.dirty && isPublishReady() && state.publish.settings.auto) {
+        scheduleAutoPublish();
+      }
+    });
+
     const downloadButton = $("#downloadCatalog");
     if (downloadButton) downloadButton.addEventListener("click", downloadCatalog);
 
@@ -958,6 +1652,8 @@
     const resetButton = $("#resetAll");
     if (resetButton) resetButton.addEventListener("click", resetAll);
   }
+
+  loadPublishSettings();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bindEvents);
