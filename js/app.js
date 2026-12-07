@@ -16,7 +16,7 @@
     filter: "all",
     search: "",
     customer: { name: "", phone: "" },
-    currentWaUrl: "",
+    currentOrder: { message: "", channel: "whatsapp" },
     lastFocus: null,
     ready: false
   };
@@ -46,6 +46,147 @@
       }
     }
   };
+
+  /* ============================================================
+     تخزين القائمة في IndexedDB — مساحة أكبر بكثير من localStorage
+     (الصور المرفوعة كانت تملأ الحد ~5 ميجابايت بسرعة)
+     ============================================================ */
+  const CATALOG_DB = { name: "eclat-sweet", version: 1, store: "kv", key: "catalog" };
+  let catalogPersistRequested = false;
+
+  const catalogDB = (() => {
+    let dbPromise = null;
+    let supported = typeof indexedDB !== "undefined";
+
+    function open() {
+      if (!supported) return Promise.reject(new Error("IndexedDB غير متاح"));
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        let request;
+        try {
+          request = indexedDB.open(CATALOG_DB.name, CATALOG_DB.version);
+        } catch (error) {
+          supported = false;
+          reject(error);
+          return;
+        }
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(CATALOG_DB.store)) {
+            db.createObjectStore(CATALOG_DB.store);
+          }
+        };
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => db.close();
+          resolve(db);
+        };
+        request.onerror = () => {
+          supported = false;
+          reject(request.error || new Error("تعذّر فتح قاعدة البيانات"));
+        };
+        request.onblocked = () => {
+          reject(new Error("قاعدة البيانات مشغولة في نافذة أخرى"));
+        };
+      });
+      return dbPromise;
+    }
+
+    function run(mode, action) {
+      return open().then((db) => new Promise((resolve, reject) => {
+        let tx;
+        try {
+          tx = db.transaction(CATALOG_DB.store, mode);
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        const store = tx.objectStore(CATALOG_DB.store);
+        let request;
+        try {
+          request = action(store);
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        tx.oncomplete = () => resolve(request ? request.result : undefined);
+        tx.onerror = () => reject(tx.error || new Error("خطأ في قاعدة البيانات"));
+        tx.onabort = () => reject(tx.error || new Error("أُلغيت عملية الحفظ"));
+      }));
+    }
+
+    return {
+      get available() { return supported; },
+      get: () => run("readonly", (store) => store.get(CATALOG_DB.key)),
+      set: (value) => run("readwrite", (store) => store.put(value, CATALOG_DB.key)),
+      remove: () => run("readwrite", (store) => store.delete(CATALOG_DB.key))
+    };
+  })();
+
+  function isValidCatalog(value) {
+    return Boolean(value && typeof value === "object" && Array.isArray(value.products) && value.store);
+  }
+
+  async function readStoredCatalog() {
+    let stored = null;
+    if (catalogDB.available) {
+      try {
+        stored = await catalogDB.get();
+      } catch (error) {
+        stored = null;
+      }
+    }
+    const legacy = storage.get(CFG.storage.catalog, null);
+    if (isValidCatalog(stored)) return stored;
+    if (!isValidCatalog(legacy)) return null;
+
+    /* ترحيل تلقائي مرة واحدة من localStorage إلى IndexedDB */
+    if (catalogDB.available) {
+      try {
+        await catalogDB.set(legacy);
+        storage.remove(CFG.storage.catalog);
+      } catch (error) {
+        /* نبقى على localStorage إذا فشل الترحيل */
+      }
+    }
+    return legacy;
+  }
+
+  async function saveCatalog(value) {
+    if (catalogDB.available) {
+      try {
+        await catalogDB.set(value);
+        storage.remove(CFG.storage.catalog);
+        return true;
+      } catch (error) {
+        /* نحاول localStorage كخطة بديلة */
+      }
+    }
+    return storage.set(CFG.storage.catalog, value);
+  }
+
+  async function removeCatalog() {
+    if (catalogDB.available) {
+      try {
+        await catalogDB.remove();
+      } catch (error) {
+        /* تجاهل */
+      }
+    }
+    storage.remove(CFG.storage.catalog);
+  }
+
+  function requestPersistentStorage() {
+    if (catalogPersistRequested) return;
+    catalogPersistRequested = true;
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === "function") {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch (error) {
+      /* تجاهل */
+    }
+  }
 
   const escapeHtml = (value) =>
     String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
@@ -119,6 +260,11 @@
   function waLink(text) {
     const phone = normalizePhone(state.catalog.store.whatsapp);
     return `https://wa.me/${phone}${text ? "?text=" + encodeURIComponent(text) : ""}`;
+  }
+
+  function messengerLink(text) {
+    const handle = String(CFG.messenger || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?(m\.me|facebook\.com)\//i, "").replace(/\/+$/, "");
+    return `https://m.me/${encodeURIComponent(handle)}${text ? "?text=" + encodeURIComponent(text) : ""}`;
   }
 
   const normalizeText = (value) =>
@@ -202,11 +348,11 @@
   }
 
   async function loadCatalog() {
-    const local = storage.get(CFG.storage.catalog, null);
+    const local = await readStoredCatalog();
     const remote = await fetchPublishedCatalog();
 
-    const localValid = local && Array.isArray(local.products) && local.store;
-    const remoteValid = remote && Array.isArray(remote.products) && remote.store;
+    const localValid = isValidCatalog(local);
+    const remoteValid = isValidCatalog(remote);
 
     if (localValid) {
       const localTime = Number(local.updatedAt) || 0;
@@ -365,6 +511,7 @@
 
     const message = `مرحباً ${store.name} 👋\nبدي أستفسر عن القائمة والطلبات.`;
     $$("[data-wa-link]").forEach((link) => { link.href = waLink(message); });
+    $$("[data-messenger-link]").forEach((link) => { link.href = messengerLink(message); });
 
     document.title = `${store.name} — اطلب عبر واتساب`;
     const metaDescription = document.querySelector('meta[name="description"]');
@@ -956,16 +1103,14 @@
     return lines.join("\n");
   }
 
-  function submitOrder(event) {
-    event.preventDefault();
+  function prepareOrder() {
     const items = getCartItems();
     if (!items.length) {
       closeModal($("#checkoutModal"));
       toast("سلتك فاضية، اختار صنف أولاً", "error");
-      return;
+      return null;
     }
 
-    const form = $("#checkoutForm");
     const nameInput = $("#customerName");
     const phoneInput = $("#customerPhone");
     const addressInput = $("#customerAddress");
@@ -981,22 +1126,88 @@
       nameInput.focus();
       nameInput.reportValidity();
       toast("اكتب اسمك من فضلك", "error");
-      return;
+      return null;
     }
     if (type === "delivery" && address.length < 4) {
       addressInput.focus();
       addressInput.reportValidity();
       toast("اكتب عنوان التوصيل من فضلك", "error");
-      return;
+      return null;
     }
 
     const message = buildOrderMessage({
       items, name, phone, address, notes,
       type, subtotal: totals.subtotal, fee: totals.fee, total: totals.total
     });
-    const url = waLink(message);
-    state.currentWaUrl = url;
     saveCustomer(name, phone);
+    return { message };
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.top = "-1000px";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      return copied;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function copyOrderText(text) {
+    if (!text) return Promise.resolve(false);
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function showOrderSuccess(channel, opened) {
+    const isMessenger = channel === "messenger";
+    const reopenWa = $("#reopenWa");
+    const reopenMsg = $("#reopenMsg");
+    const copyButton = $("#copyOrder");
+    const title = $("#successTitle");
+    const text = $("#successText");
+    if (reopenWa) reopenWa.hidden = isMessenger;
+    if (reopenMsg) reopenMsg.hidden = !isMessenger;
+    if (copyButton) copyButton.hidden = !isMessenger;
+    if (title) title.textContent = isMessenger ? "طلبك جاهز على ماسنجر!" : "طلبك جاهز للإرسال!";
+    if (text) {
+      if (isMessenger) {
+        text.textContent = opened
+          ? "فتحنا ماسنجر برسالة الطلب. اضغط إرسال داخل المحادثة، وإذا ما ظهرت الرسالة استخدم زر نسخ تفاصيل الطلب."
+          : "المتصفح منع فتح ماسنجر تلقائياً. اضغط الزر تحت، وإذا ما ظهرت الرسالة استخدم نسخ تفاصيل الطلب.";
+      } else {
+        text.textContent = opened
+          ? "فتحنا لك واتساب برسالة الطلب. إذا الرسالة ما فتحت، اضغط الرابط تحت."
+          : "المتصفح منع فتح واتساب تلقائياً. اضغط الزر تحت لإرسال طلبك.";
+      }
+    }
+    const view = $("#checkoutView");
+    const success = $("#checkoutSuccess");
+    if (view) view.hidden = true;
+    if (success) success.hidden = false;
+    const modalCard = $("#checkoutModal .modal-card");
+    if (modalCard) modalCard.scrollTop = 0;
+  }
+
+  function sendOrder(message, channel) {
+    const isMessenger = channel === "messenger";
+    const url = isMessenger ? messengerLink(message) : waLink(message);
+    state.currentOrder = { message, channel };
+    if (isMessenger) {
+      copyOrderText(message).then((copied) => {
+        if (copied) toast("نسخنا تفاصيل الطلب — الصقها في ماسنجر إذا ما ظهرت", "success");
+      });
+    }
 
     let opened = null;
     try {
@@ -1006,18 +1217,22 @@
       opened = null;
     }
 
-    const reopen = $("#reopenWa");
+    const reopen = $("#" + (isMessenger ? "reopenMsg" : "reopenWa"));
     if (reopen) reopen.href = url;
-    const view = $("#checkoutView");
-    const success = $("#checkoutSuccess");
-    if (view) view.hidden = true;
-    if (success) success.hidden = false;
-    if (!opened) {
-      const successText = success && success.querySelector(".success-text");
-      if (successText) successText.textContent = "المتصفح منع فتح واتساب تلقائياً. اضغط الزر تحت لإرسال طلبك.";
-    }
-    const modalCard = $("#checkoutModal .modal-card");
-    if (modalCard) modalCard.scrollTop = 0;
+    showOrderSuccess(channel, Boolean(opened));
+  }
+
+  function submitOrder(event) {
+    event.preventDefault();
+    const order = prepareOrder();
+    if (!order) return;
+    sendOrder(order.message, "whatsapp");
+  }
+
+  function sendOrderViaMessenger() {
+    const order = prepareOrder();
+    if (!order) return;
+    sendOrder(order.message, "messenger");
   }
 
   /* ============================ التنبيهات ============================ */
@@ -1167,6 +1382,23 @@
       });
     }
 
+    const messengerOrderBtn = $("#messengerOrderBtn");
+    if (messengerOrderBtn) {
+      messengerOrderBtn.addEventListener("click", sendOrderViaMessenger);
+    }
+
+    const copyOrderBtn = $("#copyOrder");
+    if (copyOrderBtn) {
+      copyOrderBtn.addEventListener("click", () => {
+        copyOrderText(state.currentOrder.message).then((copied) => {
+          toast(
+            copied ? "تم نسخ تفاصيل الطلب — الصقها في محادثة ماسنجر" : "تعذّر النسخ، حدّد نص الطلب وانسخه يدوياً",
+            copied ? "success" : "error"
+          );
+        });
+      });
+    }
+
     document.addEventListener("click", (event) => {
       const closer = event.target.closest("[data-close-modal]");
       if (!closer) return;
@@ -1215,14 +1447,14 @@
     updateYear();
   }
 
-  function applyCatalog(raw, options) {
+  async function applyCatalog(raw, options) {
     const opts = options || {};
     const normalized = normalizeCatalog(raw);
     if (opts.persist) {
       normalized.updatedAt = Date.now();
-      const saved = storage.set(CFG.storage.catalog, normalized);
+      const saved = await saveCatalog(normalized);
       if (!saved) {
-        toast("تعذّر الحفظ: مساحة المتصفح ممتلئة. استخدم روابط صور بدل رفع صور كبيرة.", "error");
+        toast("تعذّر الحفظ: مساحة التخزين ممتلئة. جرّب صورة أصغر أو احذف صوراً قديمة.", "error");
         state.catalog = normalized;
         pruneCart();
         refreshStoreOnly();
@@ -1252,6 +1484,7 @@
     renderAll({ animate: true });
     bindEvents();
     state.ready = true;
+    requestPersistentStorage();
   }
 
   /* واجهة مشتركة مع لوحة المدير */
@@ -1261,6 +1494,9 @@
     storage,
     getCatalog: () => state.catalog,
     applyCatalog,
+    saveCatalog,
+    removeCatalog,
+    requestPersistentStorage,
     normalizeCatalog,
     normalizePhone,
     formatPhoneDisplay,

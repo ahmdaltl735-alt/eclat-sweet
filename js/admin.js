@@ -142,6 +142,25 @@
     image.src = src;
   });
 
+  let webpSupport = null;
+  function supportsWebp() {
+    if (webpSupport !== null) return webpSupport;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1;
+      canvas.height = 1;
+      webpSupport = canvas.toDataURL("image/webp", 0.8).startsWith("data:image/webp");
+    } catch (error) {
+      webpSupport = false;
+    }
+    return webpSupport;
+  }
+
+  function dataUrlBytes(dataUrl) {
+    const base64 = String(dataUrl || "").split(",")[1] || "";
+    return Math.max(0, Math.round((base64.length * 3) / 4));
+  }
+
   async function compressImage(file) {
     if (!file.type || !file.type.startsWith("image/")) {
       throw new Error("الملف المختار ليس صورة.");
@@ -151,22 +170,38 @@
     }
     const dataUrl = await readFileAsDataURL(file);
     const image = await loadImage(dataUrl);
-    const maxDimension = 1000;
-    const ratio = Math.min(1, maxDimension / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * ratio));
-    canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * ratio));
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const sourceWidth = image.naturalWidth || image.width;
+    const sourceHeight = image.naturalHeight || image.height;
+    if (!sourceWidth || !sourceHeight) throw new Error("تعذّر قراءة أبعاد الصورة");
 
-    let quality = 0.82;
-    let output = canvas.toDataURL("image/jpeg", quality);
-    while (output.length > 680000 && quality > 0.45) {
-      quality -= 0.08;
-      output = canvas.toDataURL("image/jpeg", quality);
+    /* WebP يعطي جودة أعلى بحجم أصغر، ونرجع لـ JPEG إذا لم يدعمه المتصفح */
+    const mime = supportsWebp() ? "image/webp" : "image/jpeg";
+    const targetBytes = 220 * 1024;
+    let dimension = 900;
+    let output = "";
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const ratio = Math.min(1, dimension / Math.max(sourceWidth, sourceHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(sourceWidth * ratio));
+      canvas.height = Math.max(1, Math.round(sourceHeight * ratio));
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      let quality = 0.82;
+      output = canvas.toDataURL(mime, quality);
+      while (dataUrlBytes(output) > targetBytes && quality > 0.45) {
+        quality -= 0.07;
+        output = canvas.toDataURL(mime, quality);
+      }
+      if (dataUrlBytes(output) <= targetBytes) break;
+      dimension = Math.max(360, Math.round(dimension * 0.8));
     }
+
     return output;
   }
 
@@ -393,8 +428,8 @@
       : "محفوظ على هذا الجهاز";
   }
 
-  function persistCatalog(successMessage) {
-    const result = Shop.applyCatalog(Shop.getCatalog(), { persist: true });
+  async function persistCatalog(successMessage) {
+    const result = await Shop.applyCatalog(Shop.getCatalog(), { persist: true });
     renderAdminProducts();
     fillSettings();
     renderBackupMeta();
@@ -404,7 +439,7 @@
     return result.saved;
   }
 
-  function moveProduct(id, direction) {
+  async function moveProduct(id, direction) {
     const catalog = Shop.getCatalog();
     const index = catalog.products.findIndex((product) => product.id === id);
     const target = index + direction;
@@ -412,24 +447,24 @@
     const temp = catalog.products[index];
     catalog.products[index] = catalog.products[target];
     catalog.products[target] = temp;
-    persistCatalog();
+    await persistCatalog();
   }
 
-  function deleteProduct(id) {
+  async function deleteProduct(id) {
     const catalog = Shop.getCatalog();
     const product = catalog.products.find((item) => item.id === id);
     if (!product) return;
     if (!window.confirm(`حذف «${product.name}» نهائياً من القائمة؟`)) return;
     catalog.products = catalog.products.filter((item) => item.id !== id);
-    if (persistCatalog()) Shop.toast("تم حذف المنتج", "success");
+    if (await persistCatalog()) Shop.toast("تم حذف المنتج", "success");
   }
 
-  function toggleAvailability(id, available) {
+  async function toggleAvailability(id, available) {
     const catalog = Shop.getCatalog();
     const product = catalog.products.find((item) => item.id === id);
     if (!product) return;
     product.available = available;
-    if (persistCatalog()) {
+    if (await persistCatalog()) {
       Shop.toast(available ? `«${product.name}» صار متوفراً` : `«${product.name}» صار غير متوفر`, "success");
     }
   }
@@ -585,7 +620,7 @@
     return extras;
   }
 
-  function saveProduct(event) {
+  async function saveProduct(event) {
     event.preventDefault();
     const name = $("#prodName").value.trim();
     const priceValue = Shop.parsePrice($("#prodPrice").value);
@@ -622,7 +657,7 @@
       catalog.products.push(product);
     }
 
-    const saved = persistCatalog(state.editingId ? "تم حفظ تعديلات المنتج" : "تمت إضافة المنتج");
+    const saved = await persistCatalog(state.editingId ? "تم حفظ تعديلات المنتج" : "تمت إضافة المنتج");
     if (saved) {
       Shop.closeModal($("#productModal"));
       state.editingId = null;
@@ -658,7 +693,7 @@
     });
   }
 
-  function saveSettings(event) {
+  async function saveSettings(event) {
     event.preventDefault();
     const rawPhone = $("#setWhatsapp").value;
     const digits = Shop.normalizePhone(rawPhone);
@@ -679,7 +714,7 @@
       note: $("#setNote").value.trim()
     });
 
-    const result = Shop.applyCatalog(catalog, { persist: true });
+    const result = await Shop.applyCatalog(catalog, { persist: true });
     setSaveState(result.saved);
     renderAdminProducts();
     fillSettings();
@@ -1304,7 +1339,7 @@
         const product = catalog.products.find((item) => item.id === id);
         if (product) product.image = path;
       });
-      const localSaved = Shop.storage.set(CFG.storage.catalog, catalog);
+      const localSaved = await Shop.saveCatalog(catalog);
       state.publish.settings.lastPublishedAt = publishedAt;
       state.publish.settings.lastCommit = commit.sha;
       state.publish.lastPublishedAt = publishedAt;
@@ -1403,7 +1438,7 @@
 
   function importBackup(file) {
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const parsed = JSON.parse(String(reader.result || ""));
         const candidate = parsed && parsed.catalog && Array.isArray(parsed.catalog.products) ? parsed.catalog : parsed;
@@ -1413,7 +1448,7 @@
         if (!window.confirm("سيتم استبدال المنتجات والإعدادات الحالية على هذا الجهاز بمحتوى الملف. متابعة؟")) {
           return;
         }
-        const result = Shop.applyCatalog(candidate, { persist: true });
+        const result = await Shop.applyCatalog(candidate, { persist: true });
         renderAdminProducts();
         fillSettings();
         renderBackupMeta();
@@ -1435,15 +1470,16 @@
     reader.readAsText(file);
   }
 
-  function restorePublished() {
+  async function restorePublished() {
     if (!window.confirm("سيتم حذف التعديلات المحلية على هذا الجهاز وإعادة تحميل النسخة المنشورة من products.json. متابعة؟")) return;
-    Shop.storage.remove(CFG.storage.catalog);
+    await Shop.removeCatalog();
     window.location.reload();
   }
 
-  function resetAll() {
+  async function resetAll() {
     if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
-    ["catalog", "cart", "password", "customerName", "publish", "publishToken"].forEach((key) => {
+    await Shop.removeCatalog();
+    ["cart", "password", "customerName", "publish", "publishToken"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
     try {
@@ -1561,6 +1597,7 @@
       imageFile.addEventListener("change", async () => {
         const file = imageFile.files && imageFile.files[0];
         if (!file) return;
+        Shop.requestPersistentStorage();
         const box = $("#imagePreview");
         if (box) box.innerHTML = "<span>جارٍ معالجة الصورة...</span>";
         try {
@@ -1568,7 +1605,7 @@
           state.editingImage = compressed;
           $("#prodImageUrl").value = "";
           setPreview(compressed);
-          Shop.toast("تم تجهيز الصورة وضغطها", "success");
+          Shop.toast(`تم تجهيز الصورة وضغطها (${formatBytes(dataUrlBytes(compressed))})`, "success");
         } catch (error) {
           setPreview(state.editingImage);
           Shop.toast(error.message || "تعذّر معالجة الصورة", "error");
