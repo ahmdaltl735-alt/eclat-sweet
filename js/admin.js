@@ -371,13 +371,19 @@
     list.innerHTML = products.map((product, index) => {
       const image = product.image || Shop.placeholderImage(product.name);
       const description = product.description ? ` · ${product.description}` : "";
+      const oldPrice = Number(product.oldPrice) || 0;
+      const hasDiscount = oldPrice > Number(product.price || 0) && oldPrice > 0;
+      const percent = hasDiscount ? Math.round(((oldPrice - Number(product.price || 0)) / oldPrice) * 100) : 0;
+      const priceMarkup = hasDiscount
+        ? `<span class="admin-price has-discount"><s>${Shop.formatPrice(oldPrice)}</s><strong>${Shop.formatPrice(product.price)}</strong><em>-${percent}%</em></span>`
+        : `<span class="admin-price">${Shop.formatPrice(product.price)}</span>`;
       return `<div class="admin-product ${product.available ? "" : "is-hidden"}" data-id="${escapeHtml(product.id)}">
         <img class="admin-thumb" src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" data-fallback data-name="${escapeHtml(product.name)}">
         <div class="admin-info">
           <strong>${escapeHtml(product.name)}</strong>
-          <span>${escapeHtml(product.category)}${escapeHtml(description)}${product.extras && product.extras.length ? ` · ${product.extras.length} إضافة` : ""}</span>
+          <span>${escapeHtml(product.category)}${escapeHtml(description)}${product.extras && product.extras.length ? ` · ${product.extras.length} إضافة` : ""}${hasDiscount ? ` · خصم ${percent}%` : ""}</span>
         </div>
-        <span class="admin-price">${Shop.formatPrice(product.price)}</span>
+        ${priceMarkup}
         <label class="switch" title="${product.available ? "متوفر — اضغط لإخفائه" : "غير متوفر — اضغط لإتاحته"}">
           <input type="checkbox" data-toggle ${product.available ? "checked" : ""} aria-label="إتاحة ${escapeHtml(product.name)}">
           <span class="track"></span>
@@ -502,8 +508,11 @@
 
     $("#prodName").value = product ? product.name : "";
     $("#prodPrice").value = product ? product.price : "";
+    const oldPriceInput = $("#prodOldPrice");
+    if (oldPriceInput) oldPriceInput.value = product && product.oldPrice > 0 ? product.oldPrice : "";
     const defaultCategory = state.editingId ? "" : (Shop.state.filter !== "all" ? Shop.state.filter : "");
     $("#prodCategory").value = product ? product.category : defaultCategory;
+    updateDiscountHint();
     $("#prodDesc").value = product ? product.description : "";
     const imageUrl = product && product.image && !product.image.startsWith("data:") ? product.image : "";
     $("#prodImageUrl").value = imageUrl;
@@ -520,6 +529,36 @@
   function extrasCurrency() {
     const catalog = Shop.getCatalog();
     return catalog && catalog.store ? catalog.store.currency : "₪";
+  }
+
+  function updateDiscountHint() {
+    const hint = $("#discountHint");
+    if (!hint) return;
+    const price = Shop.parsePrice($("#prodPrice").value);
+    const oldPrice = Shop.parsePrice($("#prodOldPrice").value);
+    if (!Number.isFinite(oldPrice) || oldPrice <= 0) {
+      hint.hidden = true;
+      hint.textContent = "";
+      hint.classList.remove("is-error");
+      return;
+    }
+    if (!Number.isFinite(price) || price < 0) {
+      hint.hidden = false;
+      hint.textContent = "أدخل السعر بعد الخصم أولاً.";
+      hint.classList.add("is-error");
+      return;
+    }
+    if (oldPrice <= price) {
+      hint.hidden = false;
+      hint.textContent = "السعر قبل الخصم يجب أن يكون أكبر من السعر بعد الخصم.";
+      hint.classList.add("is-error");
+      return;
+    }
+    const percent = Math.round(((oldPrice - price) / oldPrice) * 100);
+    const saved = Math.round((oldPrice - price) * 100) / 100;
+    hint.hidden = false;
+    hint.classList.remove("is-error");
+    hint.textContent = `خصم ${percent}% — توفير ${Shop.formatAmount(saved)} ${extrasCurrency()}`;
   }
 
   function renderExtrasEditor() {
@@ -624,6 +663,9 @@
     event.preventDefault();
     const name = $("#prodName").value.trim();
     const priceValue = Shop.parsePrice($("#prodPrice").value);
+    const oldPriceRaw = $("#prodOldPrice") ? $("#prodOldPrice").value : "";
+    const oldPriceValue = Shop.parsePrice(oldPriceRaw);
+    const hasOldPrice = String(oldPriceRaw || "").trim() !== "";
     if (!name) {
       $("#prodName").focus();
       return;
@@ -631,6 +673,16 @@
     if (!Number.isFinite(priceValue) || priceValue < 0) {
       Shop.toast("اكتب سعراً صحيحاً للمنتج", "error");
       $("#prodPrice").focus();
+      return;
+    }
+    if (hasOldPrice && !Number.isFinite(oldPriceValue)) {
+      Shop.toast("السعر قبل الخصم غير صحيح", "error");
+      $("#prodOldPrice").focus();
+      return;
+    }
+    if (Number.isFinite(oldPriceValue) && oldPriceValue > 0 && oldPriceValue <= priceValue) {
+      Shop.toast("السعر قبل الخصم لازم يكون أكبر من السعر بعد الخصم", "error");
+      $("#prodOldPrice").focus();
       return;
     }
 
@@ -643,6 +695,7 @@
       name,
       description: $("#prodDesc").value.trim(),
       price: Math.max(0, priceValue),
+      oldPrice: Number.isFinite(oldPriceValue) && oldPriceValue > priceValue ? Math.max(0, oldPriceValue) : 0,
       category: $("#prodCategory").value.trim() || "عام",
       image: state.editingImage || "",
       available: $("#prodAvailable").checked,
@@ -1577,6 +1630,11 @@
 
     const productForm = $("#productForm");
     if (productForm) productForm.addEventListener("submit", saveProduct);
+
+    ["#prodPrice", "#prodOldPrice"].forEach((selector) => {
+      const input = $(selector);
+      if (input) input.addEventListener("input", updateDiscountHint);
+    });
 
     const addExtraBtn = $("#addExtraBtn");
     if (addExtraBtn) addExtraBtn.addEventListener("click", addExtraRow);

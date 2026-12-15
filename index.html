@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
 
@@ -648,9 +648,10 @@
           <div class="product-fields">
             <label class="field"><span>اسم المنتج *</span><input id="prodName" required maxlength="60" placeholder="مثال: كيك شوكولاتة"></label>
             <div class="form-row">
-              <label class="field"><span>السعر *</span><input id="prodPrice" type="number" min="0" step="0.5" required placeholder="0"></label>
-              <label class="field"><span>القسم</span><input id="prodCategory" list="categoryList" maxlength="30" placeholder="مثال: كيك"><datalist id="categoryList"></datalist></label>
+              <label class="field"><span>السعر بعد الخصم *</span><input id="prodPrice" type="number" min="0" step="0.5" required placeholder="0"></label>
+              <label class="field"><span>السعر قبل الخصم <small>(اختياري)</small></span><input id="prodOldPrice" type="number" min="0" step="0.5" placeholder="مثال: 100"><small id="discountHint" class="discount-hint" hidden></small></label>
             </div>
+            <label class="field"><span>القسم</span><input id="prodCategory" list="categoryList" maxlength="30" placeholder="مثال: كيك"><datalist id="categoryList"></datalist></label>
             <label class="field"><span>الوصف</span><textarea id="prodDesc" rows="2" maxlength="140" placeholder="مكونات مختصرة..."></textarea></label>
             <label class="field"><span>رابط صورة (بديل عن الرفع)</span><input id="prodImageUrl" dir="ltr" placeholder="https://... أو images/photo.jpg"></label>
             <label class="switch-row">
@@ -684,9 +685,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=6"></script>
-  <script src="js/data.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
-  <script src="js/admin.js?v=6"></script>
+  <script src="js/config.js?v=7"></script>
+  <script src="js/data.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
+  <script src="js/admin.js?v=7"></script>
 </body>
 </html>

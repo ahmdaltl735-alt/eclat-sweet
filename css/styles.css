@@ -687,6 +687,53 @@ code {
   white-space: nowrap;
 }
 .price small { font-size: 10.5px; font-weight: 700; opacity: .85; }
+.price.has-discount {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 4px 6px;
+  white-space: normal;
+}
+.price-current { display: inline-flex; align-items: baseline; gap: 2px; }
+.price-old {
+  font-size: 11px;
+  font-weight: 600;
+  color: #a58f99;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.price-old small { font-size: 9px; opacity: .9; }
+.price-save {
+  display: inline-flex;
+  align-items: center;
+  background: #dff3e7;
+  color: #2f7a4d;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+.sale-badge {
+  position: absolute;
+  top: 11px;
+  inset-inline-end: 11px;
+  z-index: 2;
+  background: linear-gradient(135deg, #c44a63, #9f2f57);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 8px 16px -10px rgba(159, 47, 87, .9);
+}
+.discount-hint {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #2f7a4d;
+}
+.discount-hint.is-error { color: #c2415f; }
 .product-desc {
   font-size: 12px;
   line-height: 1.65;
@@ -1545,6 +1592,28 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
   font-weight: 800;
   color: var(--brand);
   white-space: nowrap;
+}
+.admin-price.has-discount {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1.25;
+}
+.admin-price.has-discount s {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #a58f99;
+}
+.admin-price.has-discount strong { font-size: 13px; color: #c2415f; }
+.admin-price.has-discount em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #2f7a4d;
+  background: #eaf6ee;
+  padding: 1px 6px;
+  border-radius: 999px;
 }
 .admin-product.is-hidden { opacity: .62; }
 .admin-product.is-hidden .admin-info strong { text-decoration: line-through; text-decoration-color: rgba(172, 67, 100, .5); }

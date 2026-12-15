@@ -316,11 +316,14 @@
     const products = (Array.isArray(source.products) ? source.products : []).map((product, index) => {
       const item = product && typeof product === "object" ? product : {};
       const name = String(item.name || "").trim() || `منتج ${index + 1}`;
+      const price = Math.max(0, toNumber(item.price, 0));
+      const oldPrice = Math.max(0, toNumber(item.oldPrice ?? item.compareAtPrice, 0));
       return {
         id: String(item.id || "").trim() || `p_${Date.now().toString(36)}_${index}`,
         name,
         description: String(item.description || "").trim(),
-        price: Math.max(0, toNumber(item.price, 0)),
+        price,
+        oldPrice: oldPrice > price ? oldPrice : 0,
         category: String(item.category || "عام").trim() || "عام",
         image: String(item.image || "").trim(),
         available: item.available !== false,
@@ -576,6 +579,30 @@
     </div>`;
   }
 
+  function discountPercent(product) {
+    const price = Math.max(0, toNumber(product && product.price, 0));
+    const oldPrice = Math.max(0, toNumber(product && product.oldPrice, 0));
+    if (!(oldPrice > price) || oldPrice <= 0) return 0;
+    return Math.round(((oldPrice - price) / oldPrice) * 100);
+  }
+
+  function hasDiscount(product) {
+    return discountPercent(product) > 0;
+  }
+
+  function priceMarkup(product, currency) {
+    const current = `<span class="price-current">${formatAmount(product.price)}${currency ? `<small>${escapeHtml(currency)}</small>` : ""}</span>`;
+    if (!hasDiscount(product)) {
+      return `<span class="price">${current}</span>`;
+    }
+    const percent = discountPercent(product);
+    return `<span class="price has-discount">
+      ${current}
+      <span class="price-old">${formatAmount(product.oldPrice)}${currency ? `<small>${escapeHtml(currency)}</small>` : ""}</span>
+      <span class="price-save">-${percent}%</span>
+    </span>`;
+  }
+
   function productCardMarkup(product, index) {
     const extras = availableExtras(product);
     const qty = cartQtyForProduct(product.id);
@@ -585,16 +612,21 @@
     const extrasHint = extras.length && product.available
       ? `<p class="product-extras-hint">＋ ${extras.length === 1 ? "إضافة متاحة" : `${extras.length} إضافات متاحة`}</p>`
       : "";
-    return `<article class="product-card ${product.available ? "" : "is-unavailable"}" data-id="${escapeHtml(product.id)}" style="--i:${Math.min(index, 14)}">
+    const percent = discountPercent(product);
+    const discountBadge = percent > 0 && product.available
+      ? `<span class="sale-badge">خصم ${percent}%</span>`
+      : "";
+    return `<article class="product-card ${product.available ? "" : "is-unavailable"} ${percent > 0 ? "has-sale" : ""}" data-id="${escapeHtml(product.id)}" style="--i:${Math.min(index, 14)}">
       <div class="product-media">
         <img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback data-name="${escapeHtml(product.name)}">
         <span class="cat-badge">${escapeHtml(product.category)}</span>
+        ${discountBadge}
         ${product.available ? "" : '<div class="unavailable-overlay">غير متوفر حالياً</div>'}
       </div>
       <div class="product-body">
         <div class="product-top">
           <h3>${escapeHtml(product.name)}</h3>
-          <span class="price">${formatAmount(product.price)}${currency ? `<small>${escapeHtml(currency)}</small>` : ""}</span>
+          ${priceMarkup(product, currency)}
         </div>
         ${product.description ? `<p class="product-desc">${escapeHtml(product.description)}</p>` : ""}
         ${extrasHint}
