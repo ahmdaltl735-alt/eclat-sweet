@@ -1585,6 +1585,54 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
 .admin-info { min-width: 0; }
 .admin-info strong { display: block; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
 .admin-info span { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.loyalty-banner {
+  margin: 12px 16px 0;
+  padding: 11px 13px;
+  border: 1px solid #f0d9a8;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffaf0, #fff3d9);
+  color: #7a5720;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.loyalty-banner strong { font-size: 12px; }
+.loyalty-banner .btn { margin-inline-start: auto; }
+.loyalty-banner.is-unlocked {
+  border-color: #cfe9d8;
+  background: linear-gradient(135deg, #f3fbf6, #e6f6ec);
+  color: #2f7a4d;
+}
+.loyalty-dots { display: inline-flex; gap: 4px; }
+.loyalty-dots i {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #e5d6bd; display: inline-block;
+}
+.loyalty-dots i.is-on { background: var(--brand); }
+.reward-btn {
+  background: linear-gradient(135deg, #f0a93f, #d8801f) !important;
+  color: #fff !important;
+}
+.reward-badge {
+  position: absolute;
+  top: 11px;
+  inset-inline-start: 11px;
+  z-index: 2;
+  background: linear-gradient(135deg, #f0a93f, #c96a16);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 8px 16px -10px rgba(201, 106, 22, .9);
+}
+.product-card.is-reward .product-media,
+.cart-item.is-reward,
+.sum-row.is-reward { outline: 2px dashed #e0a23c; outline-offset: -3px; }
+.cart-item.is-reward { background: #fffaf0; border-radius: 12px; padding: 6px; }
 .admin-price {
   min-width: 62px;
   text-align: center;

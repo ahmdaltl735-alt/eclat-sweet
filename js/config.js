@@ -24,6 +24,7 @@ window.APP_CONFIG = {
     password: "matam.password.v1",
     customerName: "matam.customer.v1",
     publish: "matam.publish.v1",
-    publishToken: "matam.publish.token.v1"
+    publishToken: "matam.publish.token.v1",
+    loyalty: "matam.loyalty.v1"
   }
 };

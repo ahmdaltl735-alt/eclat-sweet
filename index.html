@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="stylesheet" href="css/styles.css?v=8">
 </head>
 <body>
 
@@ -302,6 +302,8 @@
       <button class="icon-btn" type="button" data-close-cart aria-label="إغلاق السلة"><svg><use href="#i-x"/></svg></button>
     </div>
 
+    <div class="loyalty-banner" id="loyaltyBanner" hidden></div>
+
     <div class="drawer-body" id="cartItems"></div>
 
     <div class="drawer-empty" id="cartEmpty">
@@ -422,7 +424,7 @@
           <button type="button" data-customizer-act="inc" aria-label="زيادة الكمية"><svg><use href="#i-plus"/></svg></button>
         </div>
         <button class="btn btn-primary customizer-add" id="customizerAdd" type="button">
-          <svg><use href="#i-bag"/></svg> أضف للسلة · <span id="customizerTotal">0 ₪</span>
+          <svg><use href="#i-bag"/></svg> <span data-customizer-add-label>أضف للسلة</span> · <span id="customizerTotal">0 ₪</span>
         </button>
       </div>
     </div>
@@ -685,9 +687,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=7"></script>
-  <script src="js/data.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/config.js?v=8"></script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
   <script src="js/admin.js?v=8"></script>
 </body>
 </html>

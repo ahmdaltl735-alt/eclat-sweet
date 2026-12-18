@@ -9,6 +9,8 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  const LOYALTY_TARGET = 10;
+
   const state = {
     catalog: null,
     cart: [],
@@ -18,7 +20,9 @@
     customer: { name: "", phone: "" },
     currentOrder: { message: "", channel: "whatsapp" },
     lastFocus: null,
-    ready: false
+    ready: false,
+    loyalty: { orders: 0, rewardsClaimed: 0 },
+    freePickActive: false
   };
 
   const storage = {
@@ -391,12 +395,16 @@
     (lines || []).forEach((line) => {
       if (!line || !line.productId || !(line.qty > 0)) return;
       const extras = Array.from(new Set(Array.isArray(line.extras) ? line.extras.filter(Boolean) : [])).sort();
-      const key = lineKey(line.productId, extras);
-      const qty = Math.min(99, Math.floor(toNumber(line.qty, 0)));
+      const isReward = Boolean(line.isReward);
+      const key = isReward ? `reward@@${line.productId}@@${extras.join("+")}` : lineKey(line.productId, extras);
+      const qty = isReward ? 1 : Math.min(99, Math.floor(toNumber(line.qty, 0)));
       if (qty <= 0) return;
       const existing = merged.find((item) => item.key === key);
-      if (existing) existing.qty = Math.min(99, existing.qty + qty);
-      else merged.push({ key, productId: line.productId, qty, extras });
+      if (existing) {
+        if (!isReward) existing.qty = Math.min(99, existing.qty + qty);
+      } else {
+        merged.push({ key, productId: line.productId, qty, extras, isReward });
+      }
     });
     return merged;
   }
@@ -414,16 +422,61 @@
         lines.push({
           productId: String(line.productId || "").trim(),
           qty,
-          extras: Array.isArray(line.extras) ? line.extras.map(String) : []
+          extras: Array.isArray(line.extras) ? line.extras.map(String) : [],
+          isReward: Boolean(line.isReward)
         });
       });
     } else if (raw && typeof raw === "object") {
       Object.keys(raw).forEach((id) => {
         const qty = Math.floor(toNumber(raw[id], 0));
-        if (qty > 0) lines.push({ productId: id, qty, extras: [] });
+        if (qty > 0) lines.push({ productId: id, qty, extras: [], isReward: false });
       });
     }
     return mergeCartLines(lines);
+  }
+
+  function normalizeLoyalty(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    return {
+      orders: Math.max(0, Math.floor(toNumber(source.orders, 0))),
+      rewardsClaimed: Math.max(0, Math.floor(toNumber(source.rewardsClaimed, 0)))
+    };
+  }
+
+  function loadLoyalty() {
+    state.loyalty = normalizeLoyalty(storage.get(CFG.storage.loyalty, null));
+  }
+
+  function saveLoyalty() {
+    storage.set(CFG.storage.loyalty, state.loyalty);
+  }
+
+  function loyaltyEarnedCount() {
+    return Math.floor(Math.max(0, Math.floor(toNumber(state.loyalty && state.loyalty.orders, 0))) / LOYALTY_TARGET);
+  }
+
+  function loyaltyAvailableCount() {
+    return Math.max(0, loyaltyEarnedCount() - Math.max(0, Math.floor(toNumber(state.loyalty && state.loyalty.rewardsClaimed, 0))) - rewardLinesInCart());
+  }
+
+  function loyaltyProgress() {
+    const orders = Math.max(0, Math.floor(toNumber(state.loyalty && state.loyalty.orders, 0)));
+    const cycle = orders % LOYALTY_TARGET;
+    return {
+      orders,
+      target: LOYALTY_TARGET,
+      cycle,
+      remaining: cycle === 0 ? 0 : (LOYALTY_TARGET - cycle),
+      unlocked: loyaltyAvailableCount() > 0
+    };
+  }
+
+  function rewardLinesInCart() {
+    return state.cart.filter((line) => line && line.isReward).length;
+  }
+
+  function canPickFreeReward() {
+    return loyaltyAvailableCount() > 0;
   }
 
   function pruneCart() {
@@ -433,18 +486,27 @@
       if (product.available) available.set(product.id, product);
     });
     const next = [];
+    let rewardKept = 0;
+    const maxRewards = Math.max(0, loyaltyEarnedCount() - Math.max(0, Math.floor(toNumber(state.loyalty && state.loyalty.rewardsClaimed, 0))));
     state.cart.forEach((line) => {
       const product = available.get(line.productId);
       if (!product) return;
       const allowed = new Set(availableExtras(product).map((extra) => extra.id));
       const extras = Array.from(new Set(line.extras || [])).filter((id) => allowed.has(id));
-      next.push({ productId: line.productId, qty: line.qty, extras });
+      const isReward = Boolean(line && line.isReward);
+      if (isReward) {
+        if (rewardKept >= maxRewards) return;
+        rewardKept += 1;
+        next.push({ productId: line.productId, qty: 1, extras, isReward: true });
+        return;
+      }
+      next.push({ productId: line.productId, qty: line.qty, extras, isReward: false });
     });
     state.cart = mergeCartLines(next);
   }
 
   function saveCart() {
-    storage.set(CFG.storage.cart, { version: 2, lines: state.cart });
+    storage.set(CFG.storage.cart, { version: 3, lines: state.cart });
   }
 
   function getCartItems() {
@@ -457,14 +519,16 @@
         const extras = (line.extras || [])
           .map((id) => (product.extras || []).find((extra) => extra.id === id))
           .filter((extra) => extra && extra.available !== false);
-        const unit = round2(Number(product.price || 0) + extras.reduce((sum, extra) => sum + extraPrice(extra), 0));
+        const isReward = Boolean(line.isReward);
+        const unit = isReward ? 0 : round2(Number(product.price || 0) + extras.reduce((sum, extra) => sum + extraPrice(extra), 0));
         return {
-          key: line.key || lineKey(product.id, extras.map((extra) => extra.id)),
+          key: line.key || (isReward ? `reward@@${product.id}` : lineKey(product.id, extras.map((extra) => extra.id))),
           product,
           qty,
           extras,
           unit,
           line: round2(unit * qty),
+          isReward,
           order: index
         };
       })
@@ -472,7 +536,7 @@
   }
 
   function cartQtyForProduct(productId) {
-    return state.cart.reduce((sum, line) => sum + (line.productId === productId ? line.qty : 0), 0);
+    return state.cart.reduce((sum, line) => sum + (!line.isReward && line.productId === productId ? line.qty : 0), 0);
   }
 
   function cartCount() {
@@ -566,6 +630,11 @@
     if (!product.available) {
       return `<button class="add-btn" type="button" disabled>غير متوفر حالياً</button>`;
     }
+    if (state.freePickActive && canPickFreeReward()) {
+      return `<button class="add-btn reward-btn" type="button" data-reward aria-label="اختر ${escapeHtml(product.name)} كهدية مجانية">
+        🎁 اختر كهدية
+      </button>`;
+    }
     return `<button class="add-btn" type="button" data-add aria-label="أضف ${escapeHtml(product.name)} إلى السلة">
       <svg><use href="#i-plus"/></svg> أضف للسلة
     </button>`;
@@ -607,6 +676,7 @@
     const extras = availableExtras(product);
     const qty = cartQtyForProduct(product.id);
     const currency = state.catalog.store.currency;
+    const rewardSelected = state.cart.some((line) => line.isReward && line.productId === product.id);
     const image = product.image || placeholderImage(product.name);
     const foot = extras.length ? addButtonMarkup(product) : (qty > 0 ? stepperMarkup(qty) : addButtonMarkup(product));
     const extrasHint = extras.length && product.available
@@ -616,11 +686,13 @@
     const discountBadge = percent > 0 && product.available
       ? `<span class="sale-badge">خصم ${percent}%</span>`
       : "";
-    return `<article class="product-card ${product.available ? "" : "is-unavailable"} ${percent > 0 ? "has-sale" : ""}" data-id="${escapeHtml(product.id)}" style="--i:${Math.min(index, 14)}">
+    const rewardBadge = rewardSelected ? `<span class="reward-badge">🎁 هديتك</span>` : "";
+    return `<article class="product-card ${product.available ? "" : "is-unavailable"} ${percent > 0 ? "has-sale" : ""} ${rewardSelected ? "is-reward" : ""}" data-id="${escapeHtml(product.id)}" style="--i:${Math.min(index, 14)}">
       <div class="product-media">
         <img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback data-name="${escapeHtml(product.name)}">
         <span class="cat-badge">${escapeHtml(product.category)}</span>
         ${discountBadge}
+        ${rewardBadge}
         ${product.available ? "" : '<div class="unavailable-overlay">غير متوفر حالياً</div>'}
       </div>
       <div class="product-body">
@@ -662,7 +734,9 @@
     if (!foot) return;
     const extras = availableExtras(product);
     const qty = cartQtyForProduct(id);
-    foot.innerHTML = extras.length ? addButtonMarkup(product) : (qty > 0 ? stepperMarkup(qty) : addButtonMarkup(product));
+    foot.innerHTML = (extras.length || state.freePickActive || state.cart.some((line) => line.isReward && line.productId === id))
+      ? addButtonMarkup(product)
+      : (qty > 0 ? stepperMarkup(qty) : addButtonMarkup(product));
   }
 
   /* ============================ السلة ============================ */
@@ -703,27 +777,41 @@
     const scrollTop = list.scrollTop;
     list.innerHTML = items.map((item) => {
       const image = item.product.image || placeholderImage(item.product.name);
-      const unit = formatPrice(item.unit);
+      const unit = item.isReward ? "مجاناً" : `${formatPrice(item.unit)} للوحدة`;
       const extras = item.extras.length
-        ? `<p class="cart-extras">${item.extras.map((extra) => `<span>${escapeHtml(extra.name)} <b>${formatPrice(extra.price)}</b></span>`).join("")}</p>`
+        ? `<p class="cart-extras">${item.extras.map((extra) => `<span>${escapeHtml(extra.name)} <b>${item.isReward ? "مجاناً" : formatPrice(extra.price)}</b></span>`).join("")}</p>`
         : "";
-      return `<div class="cart-item" data-key="${escapeHtml(item.key)}">
-        <img class="cart-thumb" src="${escapeHtml(image)}" alt="${escapeHtml(item.product.name)}" data-fallback data-name="${escapeHtml(item.product.name)}">
-        <div class="cart-info">
-          <h4>${escapeHtml(item.product.name)}</h4>
-          ${extras}
-          <span>${unit} للوحدة</span>
-        </div>
-        <button class="cart-remove" type="button" data-cart-remove aria-label="حذف ${escapeHtml(item.product.name)}"><svg><use href="#i-trash"/></svg></button>
-        <div class="qty-control">
+      const qtyControl = item.isReward ? "" : `<div class="qty-control">
           <button type="button" data-cart-act="dec" aria-label="تقليل الكمية"><svg><use href="#i-minus"/></svg></button>
           <span aria-live="polite">${item.qty}</span>
           <button type="button" data-cart-act="inc" aria-label="زيادة الكمية"><svg><use href="#i-plus"/></svg></button>
+        </div>`;
+      return `<div class="cart-item ${item.isReward ? "is-reward" : ""}" data-key="${escapeHtml(item.key)}">
+        <img class="cart-thumb" src="${escapeHtml(image)}" alt="${escapeHtml(item.product.name)}" data-fallback data-name="${escapeHtml(item.product.name)}">
+        <div class="cart-info">
+          <h4>${item.isReward ? "🎁 " : ""}${escapeHtml(item.product.name)}</h4>
+          ${extras}
+          <span>${unit}</span>
         </div>
-        <span class="cart-line-price">${formatPrice(item.line)}</span>
+        <button class="cart-remove" type="button" data-cart-remove aria-label="حذف ${escapeHtml(item.product.name)}"><svg><use href="#i-trash"/></svg></button>
+        ${qtyControl}
+        <span class="cart-line-price">${item.isReward ? "مجاناً" : formatPrice(item.line)}</span>
       </div>`;
     }).join("");
     list.scrollTop = scrollTop;
+
+    const progress = loyaltyProgress();
+    const rewardBanner = $("#loyaltyBanner");
+    if (rewardBanner) {
+      const available = loyaltyAvailableCount();
+      rewardBanner.hidden = false;
+      rewardBanner.classList.toggle("is-unlocked", available > 0);
+      rewardBanner.innerHTML = available > 0
+        ? `<strong>🎁 عندك هدية مجانية!</strong><span>اختار أي صنف من المنيو (أو غيّر اختيارك من السلة).</span>
+           <button type="button" class="btn btn-sm ${state.freePickActive ? "btn-outline" : "btn-primary"}" data-loyalty-pick>${state.freePickActive ? "إلغاء الاختيار" : "اختر هديتك"}</button>`
+        : `<strong>طلباتك: ${progress.orders}</strong><span>باقي ${Math.max(0, LOYALTY_TARGET - (progress.orders % LOYALTY_TARGET))} طلب وبتقدر تختار أي صنف مجاني.</span>
+           <span class="loyalty-dots">${Array.from({ length: LOYALTY_TARGET }, (_, i) => `<i class="${i < (progress.orders % LOYALTY_TARGET) ? "is-on" : ""}"></i>`).join("")}</span>`;
+    }
 
     const hasItems = items.length > 0;
     list.hidden = !hasItems;
@@ -757,12 +845,12 @@
       return sum + (extra ? extraPrice(extra) : 0);
     }, 0);
     const totalEl = $("#customizerTotal");
-    if (totalEl) totalEl.textContent = formatPrice(round2(unit * state.customizer.qty));
+    if (totalEl) totalEl.textContent = state.customizer.reward ? "مجاناً" : formatPrice(round2(unit * state.customizer.qty));
     const qtyEl = $("#customizerQty");
     if (qtyEl) qtyEl.textContent = String(state.customizer.qty);
   }
 
-  function openCustomizer(productId) {
+  function openCustomizer(productId, options) {
     const product = productById(productId);
     if (!product) return;
     if (!product.available) {
@@ -775,7 +863,7 @@
       return;
     }
 
-    state.customizer = { productId, qty: 1 };
+    state.customizer = { productId, qty: 1, reward: Boolean(options && options.reward) };
 
     const image = $("#customizerImage");
     if (image) {
@@ -793,7 +881,13 @@
       description.hidden = !product.description;
     }
     const base = $("#customizerBase");
-    if (base) base.textContent = `${formatPrice(product.price)} للأساس`;
+    if (base) base.textContent = state.customizer.reward ? "🎁 هدية مجانية — اختار الإضافات" : `${formatPrice(product.price)} للأساس`;
+    const addLabel = $("#customizerAdd");
+    if (addLabel) {
+      const textNode = addLabel.querySelector("[data-customizer-add-label]");
+      if (textNode) textNode.textContent = state.customizer.reward ? "أضف الهدية" : "أضف للسلة";
+      else addLabel.lastChild.textContent = state.customizer.reward ? "أضف الهدية" : "أضف للسلة";
+    }
 
     const list = $("#customizerExtras");
     if (list) {
@@ -819,13 +913,42 @@
   function confirmCustomizer() {
     const productId = state.customizer.productId;
     if (!productId) return;
-    const qty = state.customizer.qty;
     const extras = selectedCustomizerExtras();
-    addToCart(productId, extras, qty);
+    if (state.customizer.reward) {
+      if (addRewardToCart(productId, extras)) {
+        state.freePickActive = false;
+        closeModal($("#customizerModal"));
+        renderProducts({ animate: false });
+      }
+      return;
+    }
+    addToCart(productId, extras, state.customizer.qty);
     closeModal($("#customizerModal"));
   }
 
   /* ============================ عمليات السلة ============================ */
+
+  function addRewardToCart(id, extras) {
+    const product = productById(id);
+    if (!product || !product.available) {
+      toast("اختار صنف متاح من المنيو", "error");
+      return false;
+    }
+    if (!canPickFreeReward()) {
+      toast("ما عندك هدية متاحة حالياً", "error");
+      return false;
+    }
+    const allowed = new Set(availableExtras(product).map((extra) => extra.id));
+    const chosen = Array.from(new Set((extras || []).filter((extraId) => allowed.has(extraId)))).sort();
+    const key = `reward@@${product.id}@@${chosen.join("+")}`;
+    const existing = state.cart.find((line) => line.key === key);
+    if (!existing) state.cart.push({ key, productId: id, qty: 1, extras: chosen, isReward: true });
+    saveCart();
+    refreshProductCard(id);
+    renderCart();
+    toast(`🎁 هديتك: «${product.name}» مجاناً`, "success");
+    return true;
+  }
 
   function addToCart(id, extras, qty) {
     const product = productById(id);
@@ -863,6 +986,7 @@
   function changeLineQty(key, delta) {
     const line = state.cart.find((item) => item.key === key);
     if (!line) return;
+    if (line.isReward) return;
     const next = line.qty + delta;
     if (next <= 0) {
       state.cart = state.cart.filter((item) => item.key !== key);
@@ -896,6 +1020,7 @@
 
   function clearCart() {
     state.cart = [];
+    state.freePickActive = false;
     saveCart();
     renderProducts({ animate: false });
     renderCart();
@@ -1079,7 +1204,7 @@
       const extras = item.extras.length
         ? `<span class="sum-extras">+ ${item.extras.map((extra) => escapeHtml(extra.name)).join("، ")}</span>`
         : "";
-      return `<div class="sum-row has-extras"><span>${escapeHtml(item.product.name)} ${extras} <span class="sum-qty">× ${item.qty}</span></span><span>${formatPrice(item.line)}</span></div>`;
+      return `<div class="sum-row has-extras ${item.isReward ? "is-reward" : ""}"><span>${item.isReward ? "🎁 هدية: " : ""}${escapeHtml(item.product.name)} ${extras} <span class="sum-qty">× ${item.qty}</span></span><span>${item.isReward ? "مجاناً" : formatPrice(item.line)}</span></div>`;
     }).join("") + `<div class="sum-row"><span>عدد الأصناف</span><span>${items.reduce((sum, item) => sum + item.qty, 0)}</span></div>`;
   }
 
@@ -1109,7 +1234,7 @@
     lines.push(`*طلب جديد — ${store.name}*`);
     lines.push("");
     details.items.forEach((item, index) => {
-      lines.push(`${index + 1}. ${item.product.name} × ${item.qty} = ${formatPrice(item.line)}`);
+      lines.push(`${index + 1}. ${item.isReward ? "🎁 هدية ولاء: " : ""}${item.product.name} × ${item.qty} = ${item.isReward ? "مجاناً" : formatPrice(item.line)}`);
       if (item.extras.length) {
         item.extras.forEach((extra) => {
           lines.push(`   + ${extra.name}: ${formatPrice(extra.price)}`);
@@ -1232,6 +1357,13 @@
   }
 
   function sendOrder(message, channel) {
+    const rewardCount = rewardLinesInCart();
+    state.loyalty.orders += 1;
+    if (rewardCount > 0) {
+      state.loyalty.rewardsClaimed += rewardCount;
+    }
+    saveLoyalty();
+
     const isMessenger = channel === "messenger";
     const url = isMessenger ? messengerLink(message) : waLink(message);
     state.currentOrder = { message, channel };
@@ -1252,6 +1384,15 @@
     const reopen = $("#" + (isMessenger ? "reopenMsg" : "reopenWa"));
     if (reopen) reopen.href = url;
     showOrderSuccess(channel, Boolean(opened));
+
+    if (loyaltyAvailableCount() > 0) {
+      toast("🎁 وصلت 10 طلبات! افتح السلة واختار أي صنف مجاني", "success");
+    }
+    state.cart = state.cart.filter((line) => !line.isReward);
+    state.freePickActive = false;
+    saveCart();
+    renderProducts({ animate: false });
+    renderCart();
   }
 
   function submitOrder(event) {
@@ -1315,6 +1456,17 @@
           changeProductQty(id, actionButton.dataset.act === "inc" ? 1 : -1);
           return;
         }
+        const rewardButton = event.target.closest("[data-reward]");
+        if (rewardButton) {
+          const product = productById(id);
+          if (!product || !product.available) return;
+          if (availableExtras(product).length) {
+            openCustomizer(id, { reward: true });
+          } else {
+            addRewardToCart(id, []);
+          }
+          return;
+        }
         const addButton = event.target.closest("[data-add]");
         if (addButton && addButton.disabled) return;
         openCustomizer(id);
@@ -1352,6 +1504,18 @@
         if (search) search.value = "";
         renderCategories();
         renderProducts({ animate: true });
+      });
+    }
+
+    const loyaltyBanner = $("#loyaltyBanner");
+    if (loyaltyBanner) {
+      loyaltyBanner.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-loyalty-pick]")) return;
+        state.freePickActive = !state.freePickActive;
+        renderProducts({ animate: false });
+        renderCart();
+        const menu = $("#menu");
+        if (state.freePickActive && menu) menu.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
 
@@ -1510,6 +1674,7 @@
   async function init() {
     state.catalog = await loadCatalog();
     state.cart = sanitizeCart(storage.get(CFG.storage.cart, {}));
+    loadLoyalty();
     loadCustomer();
     pruneCart();
     saveCart();
