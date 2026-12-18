@@ -40,7 +40,7 @@ python3 -m http.server 8000
 8. انتظر دقيقة تقريباً، وسيظهر رابط موقعك بالشكل:
    `https://USERNAME.github.io/eclat-sweet/`
 
-**رابط المتجر الحالي:** <https://ahmdaltl735-alt.github.io/eclat-sweet/>
+**رابط المتجر الحالي:** <https://eclatsweet041.github.io/eclat-sweet/>
 
 > اسم المستودع هو الذي يحدد نص الرابط (URL). إذا سمّيت المستودع `eclat-sweet` سيصبح رابط الموقع `https://USERNAME.github.io/eclat-sweet/`. وإذا كان المستودع موجوداً باسم آخر، غيّره من **Settings ← Repository name**.
 
