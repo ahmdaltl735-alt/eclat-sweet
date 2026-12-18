@@ -10,7 +10,7 @@
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   const PUBLISH_DEFAULTS = {
-    owner: "eclatsweet041",
+    owner: "ahmdaltl735-alt",
     repo: "eclat-sweet",
     branch: "main",
     auto: true,
