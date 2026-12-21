@@ -1532,7 +1532,7 @@
   async function resetAll() {
     if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
     await Shop.removeCatalog();
-    ["cart", "password", "customerName", "publish", "publishToken"].forEach((key) => {
+    ["cart", "password", "customerName", "publish", "publishToken", "loyalty"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
     try {

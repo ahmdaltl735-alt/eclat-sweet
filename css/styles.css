@@ -1269,7 +1269,7 @@ code {
 
 .order-type { border: 0; padding: 0; margin: 0 0 16px; }
 .order-type legend { font-size: 12.5px; font-weight: 700; margin-bottom: 8px; }
-.order-type { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.order-type { display: grid; grid-template-columns: 1fr; gap: 9px; }
 .order-type legend { grid-column: 1 / -1; }
 .radio-card {
   display: flex;

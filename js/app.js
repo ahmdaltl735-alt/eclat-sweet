@@ -809,7 +809,9 @@
       rewardBanner.innerHTML = available > 0
         ? `<strong>🎁 عندك هدية مجانية!</strong><span>اختار أي صنف من المنيو (أو غيّر اختيارك من السلة).</span>
            <button type="button" class="btn btn-sm ${state.freePickActive ? "btn-outline" : "btn-primary"}" data-loyalty-pick>${state.freePickActive ? "إلغاء الاختيار" : "اختر هديتك"}</button>`
-        : `<strong>طلباتك: ${progress.orders}</strong><span>باقي ${Math.max(0, LOYALTY_TARGET - (progress.orders % LOYALTY_TARGET))} طلب وبتقدر تختار أي صنف مجاني.</span>
+        : rewardLinesInCart() > 0
+          ? `<strong>🎁 هديتك في السلة</strong><span>الصنف المختار مجاناً — أكمِل الطلب لتثبيته.</span>`
+          : `<strong>طلباتك: ${progress.orders}</strong><span>باقي ${Math.max(0, LOYALTY_TARGET - (progress.orders % LOYALTY_TARGET))} طلب وبتقدر تختار أي صنف مجاني.</span>
            <span class="loyalty-dots">${Array.from({ length: LOYALTY_TARGET }, (_, i) => `<i class="${i < (progress.orders % LOYALTY_TARGET) ? "is-on" : ""}"></i>`).join("")}</span>`;
     }
 
@@ -882,6 +884,8 @@
     }
     const base = $("#customizerBase");
     if (base) base.textContent = state.customizer.reward ? "🎁 هدية مجانية — اختار الإضافات" : `${formatPrice(product.price)} للأساس`;
+    const qtyControls = $("#customizerQtyControls");
+    if (qtyControls) qtyControls.hidden = state.customizer.reward;
     const addLabel = $("#customizerAdd");
     if (addLabel) {
       const textNode = addLabel.querySelector("[data-customizer-add-label]");
@@ -916,7 +920,6 @@
     const extras = selectedCustomizerExtras();
     if (state.customizer.reward) {
       if (addRewardToCart(productId, extras)) {
-        state.freePickActive = false;
         closeModal($("#customizerModal"));
         renderProducts({ animate: false });
       }
@@ -942,9 +945,14 @@
     const chosen = Array.from(new Set((extras || []).filter((extraId) => allowed.has(extraId)))).sort();
     const key = `reward@@${product.id}@@${chosen.join("+")}`;
     const existing = state.cart.find((line) => line.key === key);
-    if (!existing) state.cart.push({ key, productId: id, qty: 1, extras: chosen, isReward: true });
+    if (existing) {
+      toast("هذه الهدية موجودة في السلة بالفعل — اختر صنفاً آخر أو نفس الصنف بإضافات مختلفة", "error");
+      return false;
+    }
+    state.cart.push({ key, productId: id, qty: 1, extras: chosen, isReward: true });
+    state.freePickActive = canPickFreeReward();
     saveCart();
-    refreshProductCard(id);
+    renderProducts({ animate: false });
     renderCart();
     toast(`🎁 هديتك: «${product.name}» مجاناً`, "success");
     return true;
@@ -1237,7 +1245,7 @@
       lines.push(`${index + 1}. ${item.isReward ? "🎁 هدية ولاء: " : ""}${item.product.name} × ${item.qty} = ${item.isReward ? "مجاناً" : formatPrice(item.line)}`);
       if (item.extras.length) {
         item.extras.forEach((extra) => {
-          lines.push(`   + ${extra.name}: ${formatPrice(extra.price)}`);
+          lines.push(`   + ${extra.name}: ${item.isReward ? "مجاناً" : formatPrice(extra.price)}`);
         });
       }
     });
@@ -1248,7 +1256,7 @@
     }
     lines.push(`*الإجمالي: ${formatPrice(details.total)}*`);
     lines.push("");
-    lines.push(`طريقة الاستلام: ${details.type === "delivery" ? "توصيل للعنوان" : "استلام من المتجر"}`);
+    lines.push("طريقة الاستلام: توصيل للعنوان");
     lines.push(`الاسم: ${details.name}`);
     if (details.phone) lines.push(`رقم التواصل: ${details.phone}`);
     if (details.type === "delivery" && details.address) lines.push(`العنوان: ${details.address}`);
@@ -1357,13 +1365,6 @@
   }
 
   function sendOrder(message, channel) {
-    const rewardCount = rewardLinesInCart();
-    state.loyalty.orders += 1;
-    if (rewardCount > 0) {
-      state.loyalty.rewardsClaimed += rewardCount;
-    }
-    saveLoyalty();
-
     const isMessenger = channel === "messenger";
     const url = isMessenger ? messengerLink(message) : waLink(message);
     state.currentOrder = { message, channel };
@@ -1384,15 +1385,21 @@
     const reopen = $("#" + (isMessenger ? "reopenMsg" : "reopenWa"));
     if (reopen) reopen.href = url;
     showOrderSuccess(channel, Boolean(opened));
+  }
 
+  /* يُستدعى مرة واحدة عند تأكيد الزبون أنه أرسل الطلب فعلاً،
+     حتى لا يُعَدّ الطلب نفسه أكثر من مرة عند إعادة الإرسال أو الرجوع. */
+  function finalizeSentOrder() {
+    const rewardCount = rewardLinesInCart();
+    state.loyalty.orders += 1;
+    if (rewardCount > 0) {
+      state.loyalty.rewardsClaimed += rewardCount;
+    }
+    saveLoyalty();
+    clearCart();
     if (loyaltyAvailableCount() > 0) {
       toast("🎁 وصلت 10 طلبات! افتح السلة واختار أي صنف مجاني", "success");
     }
-    state.cart = state.cart.filter((line) => !line.isReward);
-    state.freePickActive = false;
-    saveCart();
-    renderProducts({ animate: false });
-    renderCart();
   }
 
   function submitOrder(event) {
@@ -1515,7 +1522,10 @@
         renderProducts({ animate: false });
         renderCart();
         const menu = $("#menu");
-        if (state.freePickActive && menu) menu.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (state.freePickActive && menu) {
+          closeCart();
+          menu.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
     }
 
@@ -1572,7 +1582,7 @@
     const confirmSent = $("#confirmSent");
     if (confirmSent) {
       confirmSent.addEventListener("click", () => {
-        clearCart();
+        finalizeSentOrder();
         closeModal($("#checkoutModal"));
         toast("تم تفريغ السلة، شكراً لطلبك!", "success");
       });
