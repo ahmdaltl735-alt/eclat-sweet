@@ -84,38 +84,13 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxsyzv13_cn7s",
       "name": "براونيز بوكس",
-      "description": "",
-      "price": 10,
-      "oldPrice": 0,
-      "category": "عام",
+      "description": "بوكس براونيز من 8 قطع و اطعمة: لوتوس٫ بلوبري٫ نوتيلا٫ فستق حلبي",
+      "price": 35,
+      "oldPrice": 40,
+      "category": "غربي",
       "image": "",
       "available": true,
-      "extras": [
-        {
-          "id": "x_mxsyybwr_8kkk",
-          "name": "نوتلا",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyymyj_rw5n",
-          "name": "فتت حليب",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyz3m2_he2q",
-          "name": "لوتوس",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyzcsb_neje",
-          "name": "بلوبري",
-          "price": 1,
-          "available": true
-        }
-      ]
+      "extras": []
     },
     {
       "id": "p_mxsz2t0n_a2my",
@@ -153,5 +128,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797965405275
+  "updatedAt": 1797966002002
 };
