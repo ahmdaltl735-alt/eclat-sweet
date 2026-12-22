@@ -125,7 +125,43 @@
           "available": true
         }
       ]
+    },
+    {
+      "id": "p_mxz2pdi2_y3m9",
+      "name": "بوكس ميني براونيز",
+      "description": "ميني براونيز مع صوصات من اختيارك",
+      "price": 15,
+      "oldPrice": 18,
+      "category": "غربي",
+      "image": "",
+      "available": true,
+      "extras": [
+        {
+          "id": "x_mxz2n439_f6yw",
+          "name": "نوتيلا",
+          "price": 0.5,
+          "available": true
+        },
+        {
+          "id": "x_mxz2nh4q_9vrr",
+          "name": "لوتوس",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_mxz2nl6c_oh9w",
+          "name": "بلوبري",
+          "price": 1.5,
+          "available": true
+        },
+        {
+          "id": "x_mxz2nojx_6ctd",
+          "name": "فستق حلبي",
+          "price": 3.5,
+          "available": true
+        }
+      ]
     }
   ],
-  "updatedAt": 1797966002002
+  "updatedAt": 1797966346508
 }
