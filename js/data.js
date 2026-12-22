@@ -43,9 +43,9 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxsyuj5p_yxd8",
       "name": "بوكس كوكيز بالشوفان و الكاكاو (صحي)",
-      "description": "",
-      "price": 11,
-      "oldPrice": 0,
+      "description": "بوكس كوكيز  صحي بالكاكاو و الشوفان و المكسرات مكون من 12حبة",
+      "price": 55,
+      "oldPrice": 60,
       "category": "عام",
       "image": "",
       "available": true,
@@ -153,5 +153,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797965221591
+  "updatedAt": 1797965337703
 };
