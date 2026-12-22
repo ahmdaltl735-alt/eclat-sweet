@@ -46,7 +46,7 @@ window.DEFAULT_CATALOG = {
       "description": "بوكس كوكيز  صحي بالكاكاو و الشوفان و المكسرات مكون من 12حبة",
       "price": 55,
       "oldPrice": 60,
-      "category": "عام",
+      "category": "صحي",
       "image": "",
       "available": true,
       "extras": []
@@ -153,5 +153,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797965337703
+  "updatedAt": 1797965405275
 };
