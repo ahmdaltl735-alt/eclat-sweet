@@ -13,17 +13,17 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxsysr6c_dyv3",
       "name": "بوكس كوكيز كلاسيكي",
-      "description": "",
-      "price": 10,
-      "oldPrice": 0,
-      "category": "عام",
+      "description": "صندوق كوكيز مكون من 10 حبات كوكيز عادي مع صوصات من اختيارك",
+      "price": 45,
+      "oldPrice": 50,
+      "category": "كوكيز",
       "image": "",
       "available": true,
       "extras": [
         {
           "id": "x_mxsypsxk_p8uv",
           "name": "نوتلا",
-          "price": 1,
+          "price": 0.5,
           "available": true
         },
         {
@@ -35,19 +35,7 @@ window.DEFAULT_CATALOG = {
         {
           "id": "x_mxsyqcyp_7ab2",
           "name": "فستق حلبي",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyqlq1_2cj8",
-          "name": "كسترد",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyqpkk_bw73",
-          "name": "بلوبيري",
-          "price": 1,
+          "price": 1.5,
           "available": true
         }
       ]
@@ -165,5 +153,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797963374135
+  "updatedAt": 1797965221591
 };
