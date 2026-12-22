@@ -95,10 +95,10 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxsz2t0n_a2my",
       "name": "بوكس ميني موس",
-      "description": "موس ليمون و نعناع/موس بلوبري/موس نوتلا",
-      "price": 10,
-      "oldPrice": 0,
-      "category": "عام",
+      "description": "بوكس ميني موس من 9 قطع ليمون و نعناع/موس بلوبري/موس نوتلا",
+      "price": 30,
+      "oldPrice": 40,
+      "category": "غربي",
       "image": "",
       "available": true,
       "extras": []
@@ -164,5 +164,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797966346508
+  "updatedAt": 1797966618465
 };
