@@ -52,33 +52,14 @@
     },
     {
       "id": "p_mxsyw307_k8ak",
-      "name": "شوكولاته بوكس",
-      "description": "",
-      "price": 10,
-      "oldPrice": 0,
+      "name": "شوكولاته بالمكسرات",
+      "description": "بوكس شوكولاته صحي بالمكسرات مكون من 12 حبة",
+      "price": 30,
+      "oldPrice": 40,
       "category": "عام",
       "image": "",
       "available": true,
-      "extras": [
-        {
-          "id": "x_mxsyvs97_26ro",
-          "name": "شوكولاته دارك",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsyw9xh_rm8j",
-          "name": "شوكولاته حليب",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsywd6t_s7g7",
-          "name": "شوكولاته بيضاء",
-          "price": 1,
-          "available": true
-        }
-      ]
+      "extras": []
     },
     {
       "id": "p_mxsyzv13_cn7s",
@@ -163,5 +144,5 @@
       ]
     }
   ],
-  "updatedAt": 1797966618465
+  "updatedAt": 1797966832335
 }
