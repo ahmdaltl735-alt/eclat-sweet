@@ -163,5 +163,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1798037764846
+  "updatedAt": 1798054828229
 };
