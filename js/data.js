@@ -145,5 +145,5 @@ window.DEFAULT_CATALOG = {
       ]
     }
   ],
-  "updatedAt": 1797966832335
+  "updatedAt": 1798034221757
 };
