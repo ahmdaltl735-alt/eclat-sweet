@@ -13,9 +13,9 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxsysr6c_dyv3",
       "name": "بوكس كوكيز كلاسيكي",
-      "description": "صندوق كوكيز مكون من 10 حبات كوكيز عادي مع صوصات من اختيارك",
+      "description": "صندوق كوكيز مكون من 5 حبات كوكيز عادي مع صوصات من اختيارك",
       "note": "",
-      "price": 45,
+      "price": 15,
       "oldPrice": 50,
       "category": "كوكيز",
       "image": "images/p_mxsysr6c_dyv3-f21505d4c0d8.jpg",
@@ -100,7 +100,7 @@ window.DEFAULT_CATALOG = {
       "name": "كيك عيد ميلاد",
       "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 15 سم",
       "note": "",
-      "price": 65,
+      "price": 50,
       "oldPrice": 0,
       "category": "كيك",
       "image": "images/p_mxsz437m_uv6d-54cffe69e697.jpg",
@@ -163,5 +163,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1798054828229
+  "updatedAt": 1798055451121
 };
