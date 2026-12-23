@@ -14,7 +14,7 @@
   const state = {
     catalog: null,
     cart: [],
-    customizer: { productId: null, qty: 1 },
+    customizer: { productId: null, qty: 1, reward: false, extras: {} },
     filter: "all",
     search: "",
     customer: { name: "", phone: "" },
@@ -387,9 +387,52 @@
     return normalizeCatalog(DEFAULT_CATALOG);
   }
 
+  /* كميات الإضافات في السلة: الشكل الجديد [{id, qty}]، مع قبول الشكل القديم ["x1"] (= كمية 1) */
+  function clampExtraQty(value) {
+    return Math.max(0, Math.min(99, Math.floor(toNumber(value, 0))));
+  }
+
+  function normalizeCartExtras(raw) {
+    let entries = [];
+    if (Array.isArray(raw)) {
+      entries = raw;
+    } else if (raw && typeof raw === "object") {
+      entries = Object.keys(raw).map((id) => ({ id, qty: raw[id] }));
+    }
+    const byId = new Map();
+    entries.forEach((entry) => {
+      let id = "";
+      let qty = 1;
+      if (typeof entry === "string") {
+        id = entry.trim();
+        qty = 1;
+      } else if (entry && typeof entry === "object") {
+        id = String(entry.id || "").trim();
+        qty = clampExtraQty(entry.qty != null ? entry.qty : entry.quantity);
+        if (entry.qty == null && entry.quantity == null) qty = 1;
+      } else {
+        return;
+      }
+      if (!id) return;
+      const amount = clampExtraQty(qty);
+      if (amount <= 0) return;
+      byId.set(id, Math.min(99, (byId.get(id) || 0) + amount));
+    });
+    return Array.from(byId.entries())
+      .map(([id, qty]) => ({ id, qty }))
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  }
+
+  function extrasKeyPart(extras) {
+    return normalizeCartExtras(extras).map((extra) => `${extra.id}:${extra.qty}`).join("+");
+  }
+
+  function filterAllowedCartExtras(raw, allowed) {
+    return normalizeCartExtras(raw).filter((extra) => allowed.has(extra.id));
+  }
+
   function lineKey(productId, extras) {
-    const ids = Array.from(new Set(extras || [])).filter(Boolean).sort();
-    return `${productId}@@${ids.join("+")}`;
+    return `${productId}@@${extrasKeyPart(extras)}`;
   }
 
   function productById(id) {
@@ -409,9 +452,9 @@
     const merged = [];
     (lines || []).forEach((line) => {
       if (!line || !line.productId || !(line.qty > 0)) return;
-      const extras = Array.from(new Set(Array.isArray(line.extras) ? line.extras.filter(Boolean) : [])).sort();
+      const extras = normalizeCartExtras(line.extras);
       const isReward = Boolean(line.isReward);
-      const key = isReward ? `reward@@${line.productId}@@${extras.join("+")}` : lineKey(line.productId, extras);
+      const key = isReward ? `reward@@${line.productId}@@${extrasKeyPart(extras)}` : lineKey(line.productId, extras);
       const qty = isReward ? 1 : Math.min(99, Math.floor(toNumber(line.qty, 0)));
       if (qty <= 0) return;
       const existing = merged.find((item) => item.key === key);
@@ -437,7 +480,7 @@
         lines.push({
           productId: String(line.productId || "").trim(),
           qty,
-          extras: Array.isArray(line.extras) ? line.extras.map(String) : [],
+          extras: normalizeCartExtras(line.extras),
           isReward: Boolean(line.isReward)
         });
       });
@@ -507,7 +550,7 @@
       const product = available.get(line.productId);
       if (!product) return;
       const allowed = new Set(availableExtras(product).map((extra) => extra.id));
-      const extras = Array.from(new Set(line.extras || [])).filter((id) => allowed.has(id));
+      const extras = filterAllowedCartExtras(line.extras, allowed);
       const isReward = Boolean(line && line.isReward);
       if (isReward) {
         if (rewardKept >= maxRewards) return;
@@ -531,13 +574,23 @@
         const product = byId.get(line.productId);
         const qty = Math.min(99, Math.max(0, Math.floor(toNumber(line.qty, 0))));
         if (!product || qty <= 0) return null;
-        const extras = (line.extras || [])
-          .map((id) => (product.extras || []).find((extra) => extra.id === id))
-          .filter((extra) => extra && extra.available !== false);
+        const extras = normalizeCartExtras(line.extras)
+          .map((chosen) => {
+            const extra = (product.extras || []).find((item) => item.id === chosen.id);
+            if (!extra || extra.available === false) return null;
+            return {
+              id: extra.id,
+              name: extra.name,
+              price: extraPrice(extra),
+              qty: chosen.qty,
+              available: extra.available !== false
+            };
+          })
+          .filter(Boolean);
         const isReward = Boolean(line.isReward);
-        const unit = isReward ? 0 : round2(Number(product.price || 0) + extras.reduce((sum, extra) => sum + extraPrice(extra), 0));
+        const unit = isReward ? 0 : round2(Number(product.price || 0) + extras.reduce((sum, extra) => sum + extraPrice(extra) * extra.qty, 0));
         return {
-          key: line.key || (isReward ? `reward@@${product.id}` : lineKey(product.id, extras.map((extra) => extra.id))),
+          key: line.key || (isReward ? `reward@@${product.id}@@${extrasKeyPart(extras)}` : lineKey(product.id, extras)),
           product,
           qty,
           extras,
@@ -797,7 +850,12 @@
       const image = item.product.image || placeholderImage(item.product.name);
       const unit = item.isReward ? "مجاناً" : `${formatPrice(item.unit)} للوحدة`;
       const extras = item.extras.length
-        ? `<p class="cart-extras">${item.extras.map((extra) => `<span>${escapeHtml(extra.name)} <b>${item.isReward ? "مجاناً" : formatPrice(extra.price)}</b></span>`).join("")}</p>`
+        ? `<p class="cart-extras">${item.extras.map((extra) => {
+            const qty = Math.max(1, Math.floor(toNumber(extra.qty, 1)) || 1);
+            const label = qty > 1 ? `${escapeHtml(extra.name)} ×${qty}` : escapeHtml(extra.name);
+            const priceText = item.isReward ? "مجاناً" : formatPrice(extraPrice(extra) * qty);
+            return `<span>${label} <b>${priceText}</b></span>`;
+          }).join("")}</p>`
         : "";
       const itemNote = productNote(item.product);
       const noteMarkup = itemNote ? `<p class="product-note cart-product-note">${escapeHtml(itemNote)}</p>` : "";
@@ -856,16 +914,51 @@
   /* ============================ نافذة اختيار الإضافات ============================ */
 
   function selectedCustomizerExtras() {
-    return $$("[data-customizer-extra]:checked").map((input) => input.value);
+    /* من حالة الـ customizer (كمية كل إضافة)، مع قراءة احتياطية من الـ DOM إن وُجدت */
+    const fromState = state.customizer && state.customizer.extras && typeof state.customizer.extras === "object"
+      ? Object.keys(state.customizer.extras)
+          .map((id) => ({ id, qty: clampExtraQty(state.customizer.extras[id]) }))
+          .filter((extra) => extra.qty > 0)
+      : [];
+    if (fromState.length || (state.customizer && state.customizer.extras)) {
+      return normalizeCartExtras(fromState);
+    }
+    return $$("[data-extra-qty]").map((el) => ({ id: el.getAttribute("data-extra-qty"), qty: clampExtraQty(el.textContent) })).filter((extra) => extra.qty > 0);
+  }
+
+  function syncCustomizerExtraRow(id) {
+    const qty = clampExtraQty(state.customizer.extras ? state.customizer.extras[id] : 0);
+    const qtyEl = $(`[data-extra-qty="${CSS.escape(id)}"]`);
+    if (qtyEl) qtyEl.textContent = String(qty);
+    const row = $(`[data-extra-row="${CSS.escape(id)}"]`);
+    if (row) row.classList.toggle("is-selected", qty > 0);
+    const dec = $(`[data-extra-dec="${CSS.escape(id)}"]`);
+    if (dec) dec.disabled = qty <= 0;
+    const inc = $(`[data-extra-inc="${CSS.escape(id)}"]`);
+    if (inc) inc.disabled = qty >= 99;
+    const subtotalEl = $(`[data-extra-subtotal="${CSS.escape(id)}"]`);
+    if (subtotalEl) {
+      const product = productById(state.customizer.productId);
+      const extra = product ? (product.extras || []).find((item) => item.id === id) : null;
+      subtotalEl.textContent = qty > 0 && extra ? formatPrice(extraPrice(extra) * qty) : "";
+      subtotalEl.hidden = qty <= 0;
+    }
+  }
+
+  function changeCustomizerExtraQty(id, delta) {
+    if (!state.customizer.extras || !(id in state.customizer.extras)) return;
+    state.customizer.extras[id] = Math.max(0, Math.min(99, clampExtraQty(state.customizer.extras[id]) + delta));
+    syncCustomizerExtraRow(id);
+    updateCustomizerTotal();
   }
 
   function updateCustomizerTotal() {
     const product = productById(state.customizer.productId);
     if (!product) return;
     const extras = selectedCustomizerExtras();
-    const unit = Number(product.price || 0) + extras.reduce((sum, id) => {
-      const extra = (product.extras || []).find((item) => item.id === id);
-      return sum + (extra ? extraPrice(extra) : 0);
+    const unit = Number(product.price || 0) + extras.reduce((sum, chosen) => {
+      const extra = (product.extras || []).find((item) => item.id === chosen.id);
+      return sum + (extra ? extraPrice(extra) * chosen.qty : 0);
     }, 0);
     const totalEl = $("#customizerTotal");
     if (totalEl) totalEl.textContent = state.customizer.reward ? "مجاناً" : formatPrice(round2(unit * state.customizer.qty));
@@ -886,7 +979,9 @@
       return;
     }
 
-    state.customizer = { productId, qty: 1, reward: Boolean(options && options.reward) };
+    const initialExtras = {};
+    extras.forEach((extra) => { initialExtras[extra.id] = 0; });
+    state.customizer = { productId, qty: 1, reward: Boolean(options && options.reward), extras: initialExtras };
 
     const image = $("#customizerImage");
     if (image) {
@@ -922,13 +1017,17 @@
 
     const list = $("#customizerExtras");
     if (list) {
-      list.innerHTML = extras.map((extra) => `<label class="extra-option">
-        <input type="checkbox" value="${escapeHtml(extra.id)}" data-customizer-extra>
+      list.innerHTML = extras.map((extra) => `<div class="extra-option" data-extra-row="${escapeHtml(extra.id)}" data-customizer-extra-row="${escapeHtml(extra.id)}">
         <span class="extra-option-main">
           <span class="extra-option-name">${escapeHtml(extra.name)}</span>
-          <span class="extra-option-price">+ ${formatPrice(extra.price)}</span>
+          <span class="extra-option-price">+ ${formatPrice(extra.price)}<span class="extra-option-subtotal" data-extra-subtotal="${escapeHtml(extra.id)}" hidden></span></span>
         </span>
-      </label>`).join("");
+        <span class="extra-qty" role="group" aria-label="كمية إضافة ${escapeHtml(extra.name)}">
+          <button type="button" data-extra-dec="${escapeHtml(extra.id)}" aria-label="تقليل كمية ${escapeHtml(extra.name)}" disabled><svg><use href="#i-minus"/></svg></button>
+          <span data-extra-qty="${escapeHtml(extra.id)}" aria-live="polite">0</span>
+          <button type="button" data-extra-inc="${escapeHtml(extra.id)}" aria-label="زيادة كمية ${escapeHtml(extra.name)}"><svg><use href="#i-plus"/></svg></button>
+        </span>
+      </div>`).join("");
     }
 
     updateCustomizerTotal();
@@ -979,8 +1078,8 @@
       return false;
     }
     const allowed = new Set(availableExtras(product).map((extra) => extra.id));
-    const chosen = Array.from(new Set((extras || []).filter((extraId) => allowed.has(extraId)))).sort();
-    const key = `reward@@${product.id}@@${chosen.join("+")}`;
+    const chosen = filterAllowedCartExtras(extras, allowed);
+    const key = `reward@@${product.id}@@${extrasKeyPart(chosen)}`;
     const existing = state.cart.find((line) => line.key === key);
     if (existing) {
       toast("هذه الهدية موجودة في السلة بالفعل — اختر صنفاً آخر أو نفس الصنف بإضافات مختلفة", "error");
@@ -1004,7 +1103,7 @@
       return;
     }
     const allowed = new Set(availableExtras(product).map((extra) => extra.id));
-    const chosen = Array.from(new Set((extras || []).filter((extraId) => allowed.has(extraId)))).sort();
+    const chosen = filterAllowedCartExtras(extras, allowed);
     const amount = Math.max(1, Math.min(99, Math.floor(toNumber(qty, 1))));
     const key = lineKey(id, chosen);
     const existing = state.cart.find((line) => line.key === key);
@@ -1249,7 +1348,12 @@
     const items = getCartItems();
     summary.innerHTML = items.map((item) => {
       const extras = item.extras.length
-        ? `<span class="sum-extras">+ ${item.extras.map((extra) => escapeHtml(extra.name)).join("، ")}</span>`
+        ? `<span class="sum-extras">+ ${item.extras.map((extra) => {
+            const qty = Math.max(1, Math.floor(toNumber(extra.qty, 1)) || 1);
+            const label = qty > 1 ? `${escapeHtml(extra.name)} ×${qty}` : escapeHtml(extra.name);
+            const priceText = item.isReward ? "مجاناً" : formatPrice(extraPrice(extra) * qty);
+            return `${label}: ${priceText}`;
+          }).join("، ")}</span>`
         : "";
       return `<div class="sum-row has-extras ${item.isReward ? "is-reward" : ""}"><span>${item.isReward ? "🎁 هدية: " : ""}${escapeHtml(item.product.name)} ${extras} <span class="sum-qty">× ${item.qty}</span></span><span>${item.isReward ? "مجاناً" : formatPrice(item.line)}</span></div>`;
     }).join("") + `<div class="sum-row"><span>عدد الأصناف</span><span>${items.reduce((sum, item) => sum + item.qty, 0)}</span></div>`;
@@ -1284,7 +1388,9 @@
       lines.push(`${index + 1}. ${item.isReward ? "🎁 هدية ولاء: " : ""}${item.product.name} × ${item.qty} = ${item.isReward ? "مجاناً" : formatPrice(item.line)}`);
       if (item.extras.length) {
         item.extras.forEach((extra) => {
-          lines.push(`   + ${extra.name}: ${item.isReward ? "مجاناً" : formatPrice(extra.price)}`);
+          const qty = Math.max(1, Math.floor(toNumber(extra.qty, 1)) || 1);
+          const label = qty > 1 ? `${extra.name} ×${qty}` : extra.name;
+          lines.push(`   + ${label}: ${item.isReward ? "مجاناً" : formatPrice(extraPrice(extra) * qty)}`);
         });
       }
     });
@@ -1588,6 +1694,17 @@
 
     const customizerExtras = $("#customizerExtras");
     if (customizerExtras) {
+      customizerExtras.addEventListener("click", (event) => {
+        const inc = event.target.closest("[data-extra-inc]");
+        if (inc) {
+          changeCustomizerExtraQty(inc.getAttribute("data-extra-inc"), 1);
+          return;
+        }
+        const dec = event.target.closest("[data-extra-dec]");
+        if (dec) {
+          changeCustomizerExtraQty(dec.getAttribute("data-extra-dec"), -1);
+        }
+      });
       customizerExtras.addEventListener("change", updateCustomizerTotal);
     }
     const customizerQty = $("#customizerQtyControls");
