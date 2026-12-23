@@ -93,7 +93,26 @@ window.DEFAULT_CATALOG = {
       "category": "غربي",
       "image": "images/p_mxsz2t0n_a2my-17c2a5ea3c86.jpg",
       "available": true,
-      "extras": []
+      "extras": [
+        {
+          "id": "x_my0k0rkc_j15y",
+          "name": "موس نوتيلا",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_my0k2day_qmuz",
+          "name": "موس ليمون و نعنع",
+          "price": 0,
+          "available": true
+        },
+        {
+          "id": "x_my0k2mqj_s5tc",
+          "name": "موس بلوبري",
+          "price": 0,
+          "available": true
+        }
+      ]
     },
     {
       "id": "p_mxsz437m_uv6d",
@@ -163,5 +182,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1798055595381
+  "updatedAt": 1798056019832
 };
