@@ -155,7 +155,7 @@ window.DEFAULT_CATALOG = {
       "name": "كيكة عيد ميلاد حجم صغير",
       "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 10 سم",
       "note": "",
-      "price": 43,
+      "price": 25,
       "oldPrice": 0,
       "category": "كيك",
       "image": "images/p_my06d6w1_6nzb-d2c0f54b1328.jpg",
@@ -163,5 +163,5 @@ window.DEFAULT_CATALOG = {
       "extras": []
     }
   ],
-  "updatedAt": 1798055520704
+  "updatedAt": 1798055595381
 };
