@@ -16,9 +16,11 @@
     auto: true,
     remember: true,
     lastPublishedAt: 0,
-    lastCommit: ""
+    lastCommit: "",
+    dirty: false
   };
   const AUTO_PUBLISH_DELAY = 60000;
+  const PUBLISH_OWNER_ERROR = "اكتب اسم مستخدم GitHub فقط (مثل ahmdaltl735-alt) وليس البريد الإلكتروني.";
 
   const state = {
     tab: "products",
@@ -34,7 +36,8 @@
       lastPublishedAt: 0,
       lastCommit: "",
       status: "idle",
-      message: ""
+      message: "",
+      lastWarnAt: 0
     }
   };
 
@@ -428,10 +431,17 @@
       element.classList.add("is-error");
       return;
     }
-    element.classList.toggle("is-error", false);
-    element.textContent = state.publish.dirty && isPublishReady()
-      ? "محفوظ محلياً — بانتظار النشر"
-      : "محفوظ على هذا الجهاز";
+    element.classList.remove("is-error");
+    if (state.publish.dirty && !isPublishReady()) {
+      element.textContent = "محفوظ على هذا الجهاز فقط — غير منشور للزبائن";
+      element.classList.add("is-error");
+    } else if (state.publish.dirty && isPublishReady() && state.publish.settings.auto) {
+      element.textContent = "محفوظ محلياً — بانتظار النشر";
+    } else if (state.publish.dirty) {
+      element.textContent = "محفوظ محلياً — غير منشور بعد";
+    } else {
+      element.textContent = "محفوظ على هذا الجهاز";
+    }
   }
 
   async function persistCatalog(successMessage) {
@@ -514,6 +524,8 @@
     $("#prodCategory").value = product ? product.category : defaultCategory;
     updateDiscountHint();
     $("#prodDesc").value = product ? product.description : "";
+    const noteInput = $("#prodNote");
+    if (noteInput) noteInput.value = product && typeof product.note === "string" ? product.note : "";
     const imageUrl = product && product.image && !product.image.startsWith("data:") ? product.image : "";
     $("#prodImageUrl").value = imageUrl;
     $("#prodAvailable").checked = product ? product.available : true;
@@ -694,6 +706,7 @@
       id: state.editingId || `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       name,
       description: $("#prodDesc").value.trim(),
+      note: $("#prodNote") ? $("#prodNote").value.trim().slice(0, 280) : "",
       price: Math.max(0, priceValue),
       oldPrice: Number.isFinite(oldPriceValue) && oldPriceValue > priceValue ? Math.max(0, oldPriceValue) : 0,
       category: $("#prodCategory").value.trim() || "عام",
@@ -772,7 +785,11 @@
     renderAdminProducts();
     fillSettings();
     renderBackupMeta();
-    if (result.saved) Shop.toast("تم حفظ إعدادات المتجر", "success");
+    if (result.saved) {
+      /* إعدادات المتجر تُنشر كغيرها من التعديلات */
+      markCatalogDirty();
+      Shop.toast("تم حفظ إعدادات المتجر", "success");
+    }
   }
 
   function changePassword(event) {
@@ -877,13 +894,16 @@
     settings.remember = settings.remember !== false;
     settings.lastPublishedAt = Number(settings.lastPublishedAt) || 0;
     settings.lastCommit = String(settings.lastCommit || "");
+    settings.dirty = settings.dirty === true;
     state.publish.settings = settings;
     state.publish.lastPublishedAt = settings.lastPublishedAt;
     state.publish.lastCommit = settings.lastCommit;
+    /* تعديلات لم تُنشر قبل إغلاق الصفحة تبقى مُعلَّمة بعد إعادة التحميل */
+    state.publish.dirty = settings.dirty;
     state.publish.token = settings.remember
       ? (readStoredToken(localStorage) || readStoredToken(sessionStorage))
       : readStoredToken(sessionStorage);
-    state.publish.status = isPublishReady() ? "ready" : "unconfigured";
+    state.publish.status = !isPublishReady() ? "unconfigured" : (state.publish.dirty ? "dirty" : "ready");
   }
 
   function persistPublishSettings() {
@@ -895,7 +915,8 @@
       auto: settings.auto,
       remember: settings.remember,
       lastPublishedAt: settings.lastPublishedAt,
-      lastCommit: settings.lastCommit
+      lastCommit: settings.lastCommit,
+      dirty: Boolean(state.publish.dirty)
     });
     if (state.publish.token) {
       if (settings.remember) {
@@ -942,6 +963,22 @@
     if (error) error.hidden = true;
   }
 
+  function publishOwnerError(owner) {
+    const value = String(owner == null ? "" : owner).trim();
+    if (!value) return "";
+    const looksLikeEmailOrLink =
+      value.includes("@") ||
+      value.includes("://") ||
+      value.includes("/") ||
+      value.includes("\\") ||
+      /^\s|[\s]/.test(value) ||
+      /^www\./i.test(value) ||
+      /\.github\.io($|[/?#])/i.test(value) ||
+      /\.(com|net|org|io|co|me)($|[/?#])/i.test(value) ||
+      /^github\.com($|[/?#])/i.test(value);
+    return looksLikeEmailOrLink ? PUBLISH_OWNER_ERROR : "";
+  }
+
   function readPublishForm() {
     return {
       owner: ($("#pubOwner") && $("#pubOwner").value.trim()) || "",
@@ -965,6 +1002,18 @@
   function applyPublishForm(options) {
     const opts = options || {};
     const form = readPublishForm();
+    const ownerError = publishOwnerError(form.owner);
+    if (ownerError) {
+      state.publish.status = "error";
+      state.publish.message = ownerError;
+      renderPublishMeta();
+      if (!opts.silent) {
+        showPublishError(ownerError);
+        const ownerInput = $("#pubOwner");
+        if (ownerInput) ownerInput.focus();
+      }
+      return false;
+    }
     if (!form.owner || !form.repo) {
       if (!opts.silent) showPublishError("اكتب اسم المستخدم واسم المستودع أولاً.");
       return false;
@@ -982,6 +1031,8 @@
       auto: form.auto,
       remember: form.remember
     };
+    state.publish.message = "";
+    if (state.publish.status === "error") state.publish.status = state.publish.dirty ? "dirty" : "idle";
     persistPublishSettings();
     if (!form.auto) clearPublishTimer();
     if (!opts.skipSchedule && state.publish.dirty && form.auto && isPublishReady()) {
@@ -1039,11 +1090,16 @@
 
   function refreshPublishDirtyState() {
     const catalog = Shop.getCatalog();
-    if (catalog && state.publish.lastPublishedAt && Number(catalog.updatedAt) > state.publish.lastPublishedAt) {
+    const lastPublishedAt = Number(state.publish.settings.lastPublishedAt) || 0;
+    /* حتى لو لم يُنشر من اللوحة أبداً: تعديل أحدث من آخر نشر معروف يبقى بانتظار النشر */
+    if (catalog && lastPublishedAt > 0 && Number(catalog.updatedAt) > lastPublishedAt) {
       state.publish.dirty = true;
     }
+    /* state.publish.dirty مُسترجع من الإعدادات المحفوظة عند التحميل */
     if (state.publish.dirty && isPublishReady() && state.publish.settings.auto && !state.publish.timer && !state.publish.running) {
       scheduleAutoPublish();
+    } else {
+      renderPublishMeta();
     }
   }
 
@@ -1068,11 +1124,25 @@
     renderPublishMeta();
   }
 
+  function warnNotLinked() {
+    const now = Date.now();
+    if (now - state.publish.lastWarnAt < 30000) return;
+    state.publish.lastWarnAt = now;
+    Shop.toast("تنبيه: التعديلات محفوظة على جهازك فقط ولن تصل للزبائن حتى تربط GitHub وتضيف الرمز من تبويب «النشر والنسخ».", "error");
+  }
+
   function markCatalogDirty() {
     state.publish.dirty = true;
     state.publish.status = isPublishReady() ? "dirty" : "unconfigured";
-    if (isPublishReady() && state.publish.settings.auto) scheduleAutoPublish();
-    else renderPublishMeta();
+    /* حفظ علامة «غير منشور» لتبقى بعد إغلاق الصفحة وإعادة فتحها */
+    persistPublishSettings();
+    setSaveState(true);
+    if (isPublishReady() && state.publish.settings.auto) {
+      scheduleAutoPublish();
+    } else {
+      renderPublishMeta();
+      if (!isPublishReady()) warnNotLinked();
+    }
   }
 
   function publishStatusInfo() {
@@ -1090,7 +1160,7 @@
         key: "unconfigured",
         badge: "غير مربوط",
         title: "اربط اللوحة بـ GitHub مرة واحدة",
-        text: "أضف رمز GitHub أدناه، وبعدها كل تعديل يُنشر تلقائياً للزبائن."
+        text: publish.message || "أضف رمز GitHub أدناه، وبعدها كل تعديل يُنشر تلقائياً للزبائن. التعديلات الحالية محفوظة على جهازك فقط."
       };
     }
     if (publish.status === "error") {
@@ -1237,7 +1307,10 @@
     if (error && error.status === 404) return "المستودع أو الفرع غير موجود. تأكد من اسم المستخدم والمستودع والفرع.";
     if (error && (error.status === 409 || error.status === 422)) return "تعارض مع تعديل آخر على المستودع. أعد المحاولة بعد لحظة.";
     if (error && error.status === 413) return "حجم الملفات أكبر من المسموح. جرّب صوراً أصغر.";
-    return (error && error.message) || "تعذّر النشر. تحقق من الاتصال وإعدادات GitHub.";
+    if (error && error.status === 400) return "طلب النشر غير صالح. تأكد من اسم المستخدم والمستودع والفرع ثم أعد المحاولة.";
+    /* رسائل GitHub الإنجليزية الخام لا تصل للمدير؛ تبقى الرسائل العربية المحلية فقط */
+    if (error && error.message && /[\u0600-\u06FF]/.test(error.message)) return error.message;
+    return `تعذّر النشر على GitHub${error && error.status ? ` (خطأ ${error.status})` : ""}. تحقق من رمز GitHub وصلاحياته ثم أعد المحاولة.`;
   }
 
   async function testPublishConnection() {
@@ -1249,6 +1322,8 @@
     const errorBox = $("#publishError");
     if (errorBox) errorBox.hidden = true;
     try {
+      const ownerError = publishOwnerError(readPublishForm().owner);
+      if (ownerError) throw new Error(ownerError);
       if (!applyPublishForm({ silent: true, skipSchedule: true })) {
         throw new Error("أكمل اسم المستودع ورمز GitHub أولاً.");
       }
@@ -1326,13 +1401,37 @@
   async function publishNow(options) {
     const opts = options || {};
     if (state.publish.running) return;
+    const formOwner = $("#pubOwner") ? $("#pubOwner").value.trim() : "";
+    const ownerError = publishOwnerError(formOwner) || publishOwnerError(state.publish.settings.owner);
+    if (ownerError) {
+      state.publish.status = "error";
+      state.publish.message = ownerError;
+      state.publish.dirty = true;
+      persistPublishSettings();
+      renderPublishMeta();
+      showPublishError(ownerError);
+      if (!opts.auto) {
+        switchTab("backup");
+        const ownerInput = $("#pubOwner");
+        if (ownerInput) ownerInput.focus();
+      }
+      return;
+    }
     if (!isPublishReady()) {
-      Shop.toast("أضف رمز GitHub أولاً من إعدادات النشر", "error");
-      switchTab("backup");
-      window.setTimeout(() => {
-        const input = $("#pubToken");
-        if (input) input.focus();
-      }, 150);
+      const message = "لم يُنشر: رمز GitHub غير مضاف أو غير صالح. أضف الرمز من تبويب «النشر والنسخ» ثم انشر من جديد.";
+      state.publish.status = "error";
+      state.publish.message = message;
+      state.publish.dirty = true;
+      persistPublishSettings();
+      renderPublishMeta();
+      Shop.toast(message, "error");
+      if (!opts.auto) {
+        switchTab("backup");
+        window.setTimeout(() => {
+          const input = $("#pubToken");
+          if (input) input.focus();
+        }, 150);
+      }
       return;
     }
 
@@ -1341,6 +1440,7 @@
     state.publish.status = "publishing";
     state.publish.message = opts.auto ? "النشر التلقائي بدأ..." : "جاري تجهيز البيانات...";
     renderPublishMeta();
+    let scheduleAgain = false;
 
     try {
       const catalog = Shop.getCatalog();
@@ -1388,36 +1488,54 @@
       renderPublishMeta();
       const commit = await commitFiles(files, `نشر تحديثات المتجر — ${formatDate(publishedAt)}`);
 
-      imageUpdates.forEach(({ id, path }) => {
-        const product = catalog.products.find((item) => item.id === id);
-        if (product) product.image = path;
-      });
-      const localSaved = await Shop.saveCatalog(catalog);
       state.publish.settings.lastPublishedAt = publishedAt;
       state.publish.settings.lastCommit = commit.sha;
       state.publish.lastPublishedAt = publishedAt;
       state.publish.lastCommit = commit.sha;
-      state.publish.dirty = false;
-      state.publish.status = "published";
-      state.publish.message = localSaved
-        ? "تم النشر بنجاح. GitHub Pages يحدّث الموقع خلال دقيقة تقريباً."
-        : "تم النشر على GitHub، لكن تعذّر تحديث النسخة المحلية. حدّث الصفحة لاحقاً.";
-      persistPublishSettings();
-      renderAdminProducts();
-      Shop.refreshStore();
-      setSaveState(true);
-      Shop.toast("تم النشر للجميع — سيظهر التحديث خلال دقيقة", "success");
-      renderPublishMeta();
-      verifyPublished(publishedAt);
+      /* تعديلات أُدخلت أثناء النشر تبقى محفوظة محلياً وبانتظار نشر تالٍ، ولا تُستبدل بالنسخة المنشورة */
+      if (Shop.getCatalog() !== catalog) {
+        state.publish.dirty = true;
+        state.publish.status = "dirty";
+        state.publish.message = "تم نشر النسخة السابقة، وبقيت تعديلات جديدة بانتظار النشر.";
+        scheduleAgain = true;
+        persistPublishSettings();
+        renderAdminProducts();
+        Shop.refreshStore();
+        setSaveState(true);
+        Shop.toast("تم النشر، وتوجد تعديلات جديدة بانتظار النشر", "success");
+        renderPublishMeta();
+      } else {
+        imageUpdates.forEach(({ id, path }) => {
+          const product = catalog.products.find((item) => item.id === id);
+          if (product) product.image = path;
+        });
+        const localSaved = await Shop.saveCatalog(catalog);
+        state.publish.dirty = false;
+        state.publish.status = "published";
+        state.publish.message = localSaved
+          ? "تم النشر بنجاح. GitHub Pages يحدّث الموقع خلال دقيقة تقريباً."
+          : "تم النشر على GitHub، لكن تعذّر تحديث النسخة المحلية. حدّث الصفحة لاحقاً.";
+        persistPublishSettings();
+        renderAdminProducts();
+        Shop.refreshStore();
+        setSaveState(true);
+        Shop.toast("تم النشر للجميع — سيظهر التحديث خلال دقيقة", "success");
+        renderPublishMeta();
+        verifyPublished(publishedAt);
+      }
     } catch (error) {
       state.publish.status = "error";
       state.publish.message = publishErrorText(error);
       state.publish.dirty = true;
+      persistPublishSettings();
       Shop.toast(state.publish.message, "error");
       renderPublishMeta();
     } finally {
       state.publish.running = false;
       renderPublishMeta();
+      if (scheduleAgain && state.publish.dirty && isPublishReady() && state.publish.settings.auto) {
+        scheduleAutoPublish();
+      }
     }
   }
 
@@ -1716,6 +1834,14 @@
     ["pubAuto", "pubRemember"].forEach((id) => {
       const input = document.getElementById(id);
       if (input) input.addEventListener("change", savePublishToggles);
+    });
+
+    /* تنبيه قبل إغلاق الصفحة وتعديلات لم تُنشر بعد، حتى لا تضيع بصمت */
+    window.addEventListener("beforeunload", (event) => {
+      if (state.publish.dirty && !state.publish.running) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
     });
 
     window.addEventListener("online", () => {

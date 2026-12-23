@@ -422,6 +422,7 @@
         <button class="btn btn-primary customizer-add" id="customizerAdd" type="button">
           <svg><use href="#i-bag"/></svg> <span data-customizer-add-label>أضف للسلة</span> · <span id="customizerTotal">0 ₪</span>
         </button>
+        <p class="product-note customizer-note" id="customizerNote" hidden></p>
       </div>
     </div>
   </div>
@@ -569,7 +570,7 @@
           <h2>ربط GitHub</h2>
           <p class="card-sub">أنشئ رمزاً خاصاً بالمستودع مرة واحدة، والصقه هنا. الرمز يبقى على جهازك فقط ولا يُرفع مع الموقع.</p>
           <div class="form-grid">
-            <label class="field"><span>المستخدم أو المؤسسة</span><input id="pubOwner" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false"></label>
+            <label class="field"><span>المستخدم أو المؤسسة</span><input id="pubOwner" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false"><small>اسم مستخدم GitHub فقط، بدون بريد إلكتروني أو رابط.</small></label>
             <label class="field"><span>اسم المستودع</span><input id="pubRepo" dir="ltr" required maxlength="100" autocomplete="off" spellcheck="false"></label>
             <label class="field"><span>الفرع</span><input id="pubBranch" dir="ltr" required maxlength="80" autocomplete="off" spellcheck="false" placeholder="main"></label>
             <label class="field"><span>رمز GitHub</span><input id="pubToken" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_..."><small>Fine-grained token بصلاحية <b>Contents: Read and write</b> على هذا المستودع فقط. <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">إنشاء رمز</a></small></label>
@@ -651,6 +652,7 @@
             </div>
             <label class="field"><span>القسم</span><input id="prodCategory" list="categoryList" maxlength="30" placeholder="مثال: كيك"><datalist id="categoryList"></datalist></label>
             <label class="field"><span>الوصف</span><textarea id="prodDesc" rows="2" maxlength="140" placeholder="مكونات مختصرة..."></textarea></label>
+            <label class="field"><span>ملاحظة تظهر للزبون عند الإضافة <small>(اختياري)</small></span><textarea id="prodNote" rows="2" maxlength="280" placeholder="مثال: يحتاج تبريد / متوفر بعد ساعة"></textarea><small>تظهر للزبون عند ضغط زر الإضافة للسلة (مثلاً: يحتاج تبريد / متوفر بعد ساعة)</small></label>
             <label class="field"><span>رابط صورة (بديل عن الرفع)</span><input id="prodImageUrl" dir="ltr" placeholder="https://... أو images/photo.jpg"></label>
             <label class="switch-row">
               <span class="switch"><input type="checkbox" id="prodAvailable" checked><span class="track"></span></span>

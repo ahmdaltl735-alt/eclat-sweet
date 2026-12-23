@@ -744,6 +744,23 @@ code {
   overflow: hidden;
 }
 .product-foot { margin-top: auto; padding-top: 8px; }
+.product-note {
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--gold-soft);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: 8px;
+}
+.product-note::before {
+  content: "ملاحظة: ";
+  font-weight: 800;
+  color: var(--brand);
+}
+.cart-product-note { margin-top: 5px; padding: 5px 8px; font-size: 10.5px; }
 .add-btn {
   width: 100%;
   min-height: 38px;
@@ -1458,6 +1475,7 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 .toast.is-success .dot { background: #4ade80; }
 .toast.is-error .dot { background: #f87171; }
+.toast.is-info { border-radius: 14px; text-align: start; }
 .toast.is-out { animation: toastOut .2s forwards; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes toastOut { to { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -1995,6 +2013,7 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
   bottom: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
@@ -2003,6 +2022,7 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
   box-shadow: 0 -8px 20px rgba(72, 38, 55, .06);
 }
 .customizer-qty { flex: 0 0 auto; }
+.customizer-note { flex: 1 1 100%; margin: 0; }
 .customizer-add {
   flex: 1;
   min-width: 0;
@@ -2158,6 +2178,7 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
   .admin-tabs { order: 3; width: 100%; justify-content: space-between; }
   .admin-tab { flex: 1; justify-content: center; padding-inline: 8px; min-height: 38px; }
   .save-state { display: none; }
+  .save-state.is-error { display: inline-flex; }
   .publish-state { font-size: 9px; padding: 4px 7px; }
   .publish-status-head { flex-direction: column; gap: 10px; }
   .publish-badge { align-self: flex-start; }

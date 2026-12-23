@@ -326,6 +326,7 @@
         id: String(item.id || "").trim() || `p_${Date.now().toString(36)}_${index}`,
         name,
         description: String(item.description || "").trim(),
+        note: String(item.note == null ? "" : item.note).trim().slice(0, 280),
         price,
         oldPrice: oldPrice > price ? oldPrice : 0,
         category: String(item.category || "عام").trim() || "عام",
@@ -358,17 +359,31 @@
     const local = await readStoredCatalog();
     const remote = await fetchPublishedCatalog();
 
-    const localValid = isValidCatalog(local);
-    const remoteValid = isValidCatalog(remote);
+    const localCatalog = isValidCatalog(local) ? normalizeCatalog(local) : null;
+    const remoteCatalog = isValidCatalog(remote) ? normalizeCatalog(remote) : null;
 
-    if (localValid) {
-      const localTime = Number(local.updatedAt) || 0;
-      const remoteTime = remoteValid ? Number(remote.updatedAt) || 0 : 0;
-      if (!remoteValid || localTime >= remoteTime) {
-        return normalizeCatalog(local);
+    if (remoteCatalog) {
+      const localTime = localCatalog ? Number(localCatalog.updatedAt) || 0 : 0;
+      const remoteTime = Number(remoteCatalog.updatedAt) || 0;
+      const publishSettings = storage.get(CFG.storage.publish, null);
+      const hasPublishSetup = Boolean(publishSettings && typeof publishSettings === "object");
+      const hasPendingLocal = Boolean(publishSettings && publishSettings.dirty === true);
+      /* نسخة محفوظة أحدث من المنشور على جهاز فيه إعدادات نشر = تعديلات مدير لم تُنشر بعد، تبقى له فقط */
+      const hasUnpublishedLocal = Boolean(
+        localCatalog && localTime > remoteTime && (hasPendingLocal || hasPublishSetup)
+      );
+      if (hasUnpublishedLocal) return localCatalog;
+      /* المنشور هو المرجع: الزبون الذي عنده نسخة قديمة محفوظة يرى التحديث ويُحدَّث مخزنه */
+      if (!localCatalog || localTime < remoteTime) {
+        try {
+          await saveCatalog(remoteCatalog);
+        } catch (error) {
+          /* العرض يتم من الذاكرة حتى لو فشل الحفظ */
+        }
       }
+      return remoteCatalog;
     }
-    if (remoteValid) return normalizeCatalog(remote);
+    if (localCatalog) return localCatalog;
     return normalizeCatalog(DEFAULT_CATALOG);
   }
 
@@ -682,6 +697,8 @@
     const extrasHint = extras.length && product.available
       ? `<p class="product-extras-hint">＋ ${extras.length === 1 ? "إضافة متاحة" : `${extras.length} إضافات متاحة`}</p>`
       : "";
+    const noteText = productNote(product);
+    const noteMarkup = noteText ? `<p class="product-note">${escapeHtml(noteText)}</p>` : "";
     const percent = discountPercent(product);
     const discountBadge = percent > 0 && product.available
       ? `<span class="sale-badge">خصم ${percent}%</span>`
@@ -703,6 +720,7 @@
         ${product.description ? `<p class="product-desc">${escapeHtml(product.description)}</p>` : ""}
         ${extrasHint}
         <div class="product-foot">${foot}</div>
+        ${noteMarkup}
       </div>
     </article>`;
   }
@@ -781,6 +799,8 @@
       const extras = item.extras.length
         ? `<p class="cart-extras">${item.extras.map((extra) => `<span>${escapeHtml(extra.name)} <b>${item.isReward ? "مجاناً" : formatPrice(extra.price)}</b></span>`).join("")}</p>`
         : "";
+      const itemNote = productNote(item.product);
+      const noteMarkup = itemNote ? `<p class="product-note cart-product-note">${escapeHtml(itemNote)}</p>` : "";
       const qtyControl = item.isReward ? "" : `<div class="qty-control">
           <button type="button" data-cart-act="dec" aria-label="تقليل الكمية"><svg><use href="#i-minus"/></svg></button>
           <span aria-live="polite">${item.qty}</span>
@@ -791,6 +811,7 @@
         <div class="cart-info">
           <h4>${item.isReward ? "🎁 " : ""}${escapeHtml(item.product.name)}</h4>
           ${extras}
+          ${noteMarkup}
           <span>${unit}</span>
         </div>
         <button class="cart-remove" type="button" data-cart-remove aria-label="حذف ${escapeHtml(item.product.name)}"><svg><use href="#i-trash"/></svg></button>
@@ -884,6 +905,12 @@
     }
     const base = $("#customizerBase");
     if (base) base.textContent = state.customizer.reward ? "🎁 هدية مجانية — اختار الإضافات" : `${formatPrice(product.price)} للأساس`;
+    const customizerNote = $("#customizerNote");
+    if (customizerNote) {
+      const noteText = productNote(product);
+      customizerNote.textContent = noteText;
+      customizerNote.hidden = !noteText;
+    }
     const qtyControls = $("#customizerQtyControls");
     if (qtyControls) qtyControls.hidden = state.customizer.reward;
     const addLabel = $("#customizerAdd");
@@ -931,6 +958,16 @@
 
   /* ============================ عمليات السلة ============================ */
 
+  function productNote(product) {
+    return String(product && product.note != null ? product.note : "").trim();
+  }
+
+  function showProductNote(product) {
+    const note = productNote(product);
+    if (!note) return;
+    toast(`ملاحظة عن «${product.name}»: ${note}`, "info", 5200);
+  }
+
   function addRewardToCart(id, extras) {
     const product = productById(id);
     if (!product || !product.available) {
@@ -955,6 +992,7 @@
     renderProducts({ animate: false });
     renderCart();
     toast(`🎁 هديتك: «${product.name}» مجاناً`, "success");
+    showProductNote(product);
     return true;
   }
 
@@ -989,6 +1027,7 @@
       try { navigator.vibrate(8); } catch (error) { /* تجاهل */ }
     }
     toast(chosen.length ? `أضفنا «${product.name}» مع الإضافات` : `أضفنا «${product.name}» إلى السلة`, "success");
+    showProductNote(product);
   }
 
   function changeLineQty(key, delta) {
@@ -1417,20 +1456,21 @@
 
   /* ============================ التنبيهات ============================ */
 
-  function toast(message, type) {
+  function toast(message, type, duration) {
     const container = $("#toasts");
     if (!container) return;
     const element = document.createElement("div");
-    element.className = "toast" + (type === "success" ? " is-success" : type === "error" ? " is-error" : "");
+    element.className = "toast" + (type === "success" ? " is-success" : type === "error" ? " is-error" : type === "info" ? " is-info" : "");
     element.innerHTML = `<span class="dot"></span><span>${escapeHtml(message)}</span>`;
     container.appendChild(element);
     while (container.children.length > 3) {
       container.firstElementChild.remove();
     }
+    const timeout = Number.isFinite(duration) && duration > 0 ? duration : 2600;
     window.setTimeout(() => {
       element.classList.add("is-out");
       window.setTimeout(() => element.remove(), 240);
-    }, 2600);
+    }, timeout);
   }
 
   /* ============================ الأحداث ============================ */
