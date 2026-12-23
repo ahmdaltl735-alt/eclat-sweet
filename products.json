@@ -16,7 +16,7 @@
       "price": 45,
       "oldPrice": 50,
       "category": "كوكيز",
-      "image": "",
+      "image": "images/p_mxsysr6c_dyv3-f21505d4c0d8.jpg",
       "available": true,
       "extras": [
         {
@@ -36,6 +36,12 @@
           "name": "فستق حلبي",
           "price": 1.5,
           "available": true
+        },
+        {
+          "id": "x_my06vp7q_is1r",
+          "name": "بلا إضافات",
+          "price": 0,
+          "available": true
         }
       ]
     },
@@ -46,7 +52,7 @@
       "price": 55,
       "oldPrice": 60,
       "category": "صحي",
-      "image": "",
+      "image": "images/p_mxsyuj5p_yxd8-67d1116ce813.jpg",
       "available": true,
       "extras": []
     },
@@ -56,56 +62,43 @@
       "description": "بوكس شوكولاته صحي بالمكسرات مكون من 12 حبة",
       "price": 30,
       "oldPrice": 40,
-      "category": "عام",
-      "image": "",
+      "category": "شوكولاته",
+      "image": "images/p_mxsyw307_k8ak-69214b12b057.jpg",
       "available": true,
       "extras": []
     },
     {
       "id": "p_mxsyzv13_cn7s",
       "name": "براونيز بوكس",
-      "description": "بوكس براونيز من 8 قطع و اطعمة: لوتوس٫ بلوبري٫ نوتيلا٫ فستق حلبي",
+      "description": "بوكس براونيز من 6 قطع و اطعمة:  بلوبري٫ نوتيلا٫ فستق حلبي",
       "price": 35,
       "oldPrice": 40,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxsyzv13_cn7s-da6d9228111a.jpg",
       "available": true,
       "extras": []
     },
     {
       "id": "p_mxsz2t0n_a2my",
       "name": "بوكس ميني موس",
-      "description": "بوكس ميني موس من 9 قطع ليمون و نعناع/موس بلوبري/موس نوتلا",
+      "description": "بوكس ميني موس من 7 قطع: ليمون و نعناع/موس بلوبري/موس نوتلا",
       "price": 30,
       "oldPrice": 40,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxsz2t0n_a2my-17c2a5ea3c86.jpg",
       "available": true,
       "extras": []
     },
     {
       "id": "p_mxsz437m_uv6d",
       "name": "كيك عيد ميلاد",
-      "description": "",
-      "price": 10,
+      "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 15 سم",
+      "price": 65,
       "oldPrice": 0,
-      "category": "عام",
-      "image": "",
+      "category": "كيك",
+      "image": "images/p_mxsz437m_uv6d-54cffe69e697.jpg",
       "available": true,
-      "extras": [
-        {
-          "id": "x_mxsz3ajk_kaes",
-          "name": "كبير 22 سم",
-          "price": 1,
-          "available": true
-        },
-        {
-          "id": "x_mxsz3n0t_g5kx",
-          "name": "وسط  15 سم",
-          "price": 1,
-          "available": true
-        }
-      ]
+      "extras": []
     },
     {
       "id": "p_mxz2pdi2_y3m9",
@@ -114,7 +107,7 @@
       "price": 15,
       "oldPrice": 18,
       "category": "غربي",
-      "image": "",
+      "image": "images/p_mxz2pdi2_y3m9-5e663afb0ae0.jpg",
       "available": true,
       "extras": [
         {
@@ -140,9 +133,26 @@
           "name": "فستق حلبي",
           "price": 3.5,
           "available": true
+        },
+        {
+          "id": "x_my06x9si_imk1",
+          "name": "بلا اضافات",
+          "price": 0,
+          "available": true
         }
       ]
+    },
+    {
+      "id": "p_my06d6w1_6nzb",
+      "name": "كيكة عيد ميلاد حجم صغير",
+      "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 10 سم",
+      "price": 43,
+      "oldPrice": 0,
+      "category": "كيك",
+      "image": "images/p_my06d6w1_6nzb-d2c0f54b1328.jpg",
+      "available": true,
+      "extras": []
     }
   ],
-  "updatedAt": 1798034221757
+  "updatedAt": 1798034243128
 }
