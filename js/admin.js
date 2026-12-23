@@ -528,6 +528,11 @@
     if (noteInput) noteInput.value = product && typeof product.note === "string" ? product.note : "";
     const imageUrl = product && product.image && !product.image.startsWith("data:") ? product.image : "";
     $("#prodImageUrl").value = imageUrl;
+    const reqInput = $("#prodExtrasRequired");
+    if (reqInput) {
+      const req = product ? Math.max(0, Math.min(99, Math.floor(Number(product.extrasRequired) || 0))) : 0;
+      reqInput.value = req > 0 ? String(req) : "";
+    }
     $("#prodAvailable").checked = product ? product.available : true;
     $("#imageFile").value = "";
     setPreview(state.editingImage);
@@ -701,6 +706,15 @@
     const extras = collectExtras();
     if (!extras) return;
 
+    const reqRaw = $("#prodExtrasRequired") ? $("#prodExtrasRequired").value.trim() : "";
+    const extrasRequired = reqRaw === "" ? 0 : Math.max(0, Math.min(99, Math.floor(Number(reqRaw) || 0)));
+    if (extrasRequired > 0 && extras.length === 0) {
+      Shop.toast("أضفت عدداً مطلوباً للإضافات، لكن ما في إضافات. أضف خيارات أولاً أو اترك العدد 0.", "error");
+      const reqField = $("#prodExtrasRequired");
+      if (reqField) reqField.focus();
+      return;
+    }
+
     const catalog = Shop.getCatalog();
     const product = {
       id: state.editingId || `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -712,7 +726,8 @@
       category: $("#prodCategory").value.trim() || "عام",
       image: state.editingImage || "",
       available: $("#prodAvailable").checked,
-      extras
+      extras,
+      extrasRequired
     };
 
     if (state.editingId) {

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=10">
+  <link rel="stylesheet" href="css/styles.css?v=11">
 </head>
 <body>
 
@@ -409,7 +409,8 @@
       </header>
 
       <div class="customizer-section">
-        <h3>أضف لمسة <small>اختياري</small></h3>
+        <h3>أضف لمسة <small id="customizerExtrasMeta">اختياري</small></h3>
+        <p class="customizer-requirement" id="customizerExtrasHint" hidden></p>
         <div class="extra-options" id="customizerExtras"></div>
       </div>
 
@@ -668,6 +669,11 @@
             </div>
             <button class="btn btn-outline btn-sm" type="button" id="addExtraBtn"><svg><use href="#i-plus"/></svg> إضافة خيار</button>
           </div>
+          <label class="field extras-required-field">
+            <span>عدد الإضافات المطلوب (مجموع الكمية) <small>(اختياري)</small></span>
+            <input id="prodExtrasRequired" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="0 = بدون شرط">
+            <small>مثال: بوكس 10 قطع — اكتب 10. الزبون يختار مجموع الكميات (مثل 4 من نكهة + 6 من نكهة). اتركها 0 أو فارغة إذا الإضافات اختيارية.</small>
+          </label>
           <div class="extras-rows" id="extrasRows"></div>
           <p class="extras-empty" id="extrasEmpty">ما في إضافات بعد. اضغط «إضافة خيار» لتضيف أول واحدة.</p>
         </div>
@@ -685,9 +691,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=10"></script>
-  <script src="js/data.js?v=10"></script>
-  <script src="js/app.js?v=10"></script>
-  <script src="js/admin.js?v=10"></script>
+  <script src="js/config.js?v=11"></script>
+  <script src="js/data.js?v=11"></script>
+  <script src="js/app.js?v=11"></script>
+  <script src="js/admin.js?v=11"></script>
 </body>
 </html>

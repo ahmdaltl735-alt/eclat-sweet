@@ -1973,6 +1973,23 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
   color: var(--muted);
   margin-inline-start: 4px;
 }
+
+.customizer-section h3 small.is-required { color: #c2415f; font-weight: 800; }
+.customizer-requirement {
+  margin: -2px 0 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #fff7ea;
+  border: 1px solid #f2dfbf;
+  color: #7a5a2a;
+  font-size: 12px;
+  line-height: 1.7;
+  font-weight: 700;
+}
+.customizer-requirement[hidden] { display: none !important; }
+.customizer-requirement.is-error { background: #fff1f4; border-color: #f0ccd5; color: #b23f5a; }
+.customizer-requirement.is-ok { background: #eef9f2; border-color: #cfe8d8; color: #2f7a4d; }
+.customizer-add:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .extra-options { display: grid; gap: 8px; }
 .extra-option {
   display: flex;

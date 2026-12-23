@@ -332,7 +332,8 @@
         category: String(item.category || "عام").trim() || "عام",
         image: String(item.image || "").trim(),
         available: item.available !== false,
-        extras: normalizeExtras(item.extras)
+        extras: normalizeExtras(item.extras),
+        extrasRequired: Math.max(0, Math.min(99, Math.floor(toNumber(item.extrasRequired, 0))))
       };
     });
 
@@ -442,6 +443,29 @@
   function availableExtras(product) {
     if (!product || !Array.isArray(product.extras)) return [];
     return product.extras.filter((extra) => extra && extra.available !== false);
+  }
+
+  function extrasRequiredTotal(product) {
+    if (!product) return 0;
+    return Math.max(0, Math.min(99, Math.floor(toNumber(product.extrasRequired, 0))));
+  }
+
+  function extrasSelectionCount(extras) {
+    return (Array.isArray(extras) ? extras : []).reduce((sum, item) => sum + clampExtraQty(item && item.qty), 0);
+  }
+
+  function extrasRequirementProgress(product, selectedExtras) {
+    const required = extrasRequiredTotal(product);
+    const count = extrasSelectionCount(selectedExtras);
+    const hasExtras = availableExtras(product).length > 0;
+    const active = required > 0 && hasExtras;
+    return {
+      required: active ? required : 0,
+      rawRequired: required,
+      count,
+      met: !active || count === required,
+      remaining: active ? Math.max(0, required - count) : 0
+    };
   }
 
   function extraPrice(extra) {
@@ -952,6 +976,40 @@
     updateCustomizerTotal();
   }
 
+  function updateCustomizerRequirement() {
+    const product = productById(state.customizer.productId);
+    const hint = $("#customizerExtrasHint");
+    const meta = $("#customizerExtrasMeta");
+    const addBtn = $("#customizerAdd");
+    if (!product) return { required: 0, count: 0, met: true, remaining: 0 };
+    const progress = extrasRequirementProgress(product, selectedCustomizerExtras());
+    if (meta) {
+      meta.textContent = progress.required > 0 ? `إجباري — اختر ${progress.required}` : "اختياري";
+      meta.classList.toggle("is-required", progress.required > 0);
+    }
+    if (hint) {
+      if (progress.required > 0) {
+        hint.hidden = false;
+        if (progress.met) {
+          hint.textContent = `✅ تم اختيار ${progress.count} / ${progress.required} (مجموع الكمية) — جاهز للإضافة.`;
+        } else if (progress.count > progress.required) {
+          hint.textContent = `اخترت ${progress.count} وهذا أكثر من المطلوب (${progress.required}). قلّل الكمية حتى يصير المجموع ${progress.required}.`;
+        } else {
+          hint.textContent = `لازم تختار ${progress.required} إضافة بالمجموع (ممكن أكثر من قطعة من نفس النوع). اخترت ${progress.count} / ${progress.required}.`;
+        }
+        hint.classList.toggle("is-error", !progress.met);
+        hint.classList.toggle("is-ok", progress.met);
+      } else {
+        const hasExtras = availableExtras(product).length > 0;
+        hint.hidden = !hasExtras;
+        hint.textContent = hasExtras ? "اختياري — حدّد كمية كل إضافة تريدها." : "";
+        hint.classList.remove("is-error", "is-ok");
+      }
+    }
+    if (addBtn) addBtn.disabled = !progress.met;
+    return progress;
+  }
+
   function updateCustomizerTotal() {
     const product = productById(state.customizer.productId);
     if (!product) return;
@@ -964,6 +1022,7 @@
     if (totalEl) totalEl.textContent = state.customizer.reward ? "مجاناً" : formatPrice(round2(unit * state.customizer.qty));
     const qtyEl = $("#customizerQty");
     if (qtyEl) qtyEl.textContent = String(state.customizer.qty);
+    updateCustomizerRequirement();
   }
 
   function openCustomizer(productId, options) {
@@ -1043,7 +1102,17 @@
   function confirmCustomizer() {
     const productId = state.customizer.productId;
     if (!productId) return;
+    const product = productById(productId);
     const extras = selectedCustomizerExtras();
+    const progress = extrasRequirementProgress(product, extras);
+    if (!progress.met) {
+      const msg = progress.count > progress.required
+        ? `لازم تختار ${progress.required} بالضبط (اخترت ${progress.count}). قلّل الكمية.`
+        : `لازم تختار ${progress.required} إضافة بالمجموع (اخترت ${progress.count} من ${progress.required}).`;
+      toast(msg, "error");
+      updateCustomizerRequirement();
+      return;
+    }
     if (state.customizer.reward) {
       if (addRewardToCart(productId, extras)) {
         closeModal($("#customizerModal"));
