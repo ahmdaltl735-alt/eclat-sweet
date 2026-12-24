@@ -135,7 +135,7 @@ window.DEFAULT_CATALOG = {
     {
       "id": "p_mxz2pdi2_y3m9",
       "name": "بوكس ميني براونيز",
-      "description": "ميني براونيز مع صوصات من اختيارك",
+      "description": "ميني براونيز 250g  مع صوص نوتيلا",
       "note": "",
       "price": 15,
       "oldPrice": 18,
@@ -143,12 +143,6 @@ window.DEFAULT_CATALOG = {
       "image": "images/p_mxz2pdi2_y3m9-5e663afb0ae0.jpg",
       "available": true,
       "extras": [
-        {
-          "id": "x_mxz2n439_f6yw",
-          "name": "نوتيلا",
-          "price": 0.5,
-          "available": true
-        },
         {
           "id": "x_mxz2nh4q_9vrr",
           "name": "لوتوس",
@@ -190,5 +184,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798074744090
+  "updatedAt": 1798074928918
 };
