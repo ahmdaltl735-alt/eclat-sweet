@@ -117,7 +117,7 @@ window.DEFAULT_CATALOG = {
           "available": true
         }
       ],
-      "extrasRequired": 0
+      "extrasRequired": 7
     },
     {
       "id": "p_mxsz437m_uv6d",
@@ -190,5 +190,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798074347872
+  "updatedAt": 1798074408726
 };
