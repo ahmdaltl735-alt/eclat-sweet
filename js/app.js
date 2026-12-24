@@ -1398,6 +1398,42 @@
     storage.set(CFG.storage.customerName, state.customer);
   }
 
+  const pad2 = (number) => String(number).padStart(2, "0");
+
+  function toDateInputValue(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  }
+
+  function parseDateInputValue(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return null;
+    const [year, month, day] = String(value).split("-").map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return date;
+  }
+
+  function formatDateDisplay(value) {
+    const date = parseDateInputValue(value);
+    return date ? `${date.getFullYear()}/${pad2(date.getMonth() + 1)}/${pad2(date.getDate())}` : "";
+  }
+
+  function deliveryDateBounds() {
+    const min = new Date();
+    min.setHours(0, 0, 0, 0);
+    /* لحد نهاية السنة القادمة (مثلاً اليوم 2026 → لحد 2027/12/31) */
+    const max = new Date(min.getFullYear() + 1, 11, 31);
+    return { min: toDateInputValue(min), max: toDateInputValue(max) };
+  }
+
+  function setupDeliveryDate() {
+    const input = $("#deliveryDate");
+    if (!input) return;
+    const { min, max } = deliveryDateBounds();
+    input.min = min;
+    input.max = max;
+    if (!input.value || input.value < min || input.value > max) input.value = min;
+  }
+
   function resetCheckoutView() {
     const view = $("#checkoutView");
     const success = $("#checkoutSuccess");
@@ -1415,6 +1451,7 @@
     $("#customerPhone").value = state.customer.phone || "";
     $("#customerAddress").value = "";
     $("#customerNotes").value = "";
+    setupDeliveryDate();
     $("#coSubtotal").textContent = formatPrice(cartSubtotal());
     updateCheckoutTotals();
   }
@@ -1466,6 +1503,7 @@
 
   function buildOrderMessage(details) {
     const store = state.catalog.store;
+    const now = new Date();
     const lines = [];
     lines.push(`*طلب جديد — ${store.name}*`);
     lines.push("");
@@ -1487,12 +1525,15 @@
     lines.push(`*الإجمالي: ${formatPrice(details.total)}*`);
     lines.push("");
     lines.push("طريقة الاستلام: توصيل للعنوان");
+    if (details.deliveryDateDisplay) {
+      const isToday = details.deliveryDate === toDateInputValue(now);
+      lines.push(`تاريخ التوصيل المطلوب: ${details.deliveryDateDisplay}${isToday ? " (اليوم)" : ""}`);
+    }
     lines.push(`الاسم: ${details.name}`);
     if (details.phone) lines.push(`رقم التواصل: ${details.phone}`);
     if (details.type === "delivery" && details.address) lines.push(`العنوان: ${details.address}`);
     if (details.notes) lines.push(`ملاحظات: ${details.notes}`);
     lines.push("");
-    const now = new Date();
     const pad = (number) => String(number).padStart(2, "0");
     lines.push(`وقت الطلب: ${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())} — ${pad(now.getHours())}:${pad(now.getMinutes())}`);
     return lines.join("\n");
@@ -1509,13 +1550,16 @@
     const nameInput = $("#customerName");
     const phoneInput = $("#customerPhone");
     const addressInput = $("#customerAddress");
+    const dateInput = $("#deliveryDate");
     const notesInput = $("#customerNotes");
     const name = nameInput.value.trim();
     const phone = phoneInput.value.trim();
     const address = addressInput.value.trim();
+    const deliveryDate = dateInput ? dateInput.value.trim() : "";
     const notes = notesInput.value.trim();
     const type = currentOrderType();
     const totals = updateCheckoutTotals();
+    const bounds = deliveryDateBounds();
 
     if (name.length < 2) {
       nameInput.focus();
@@ -1529,9 +1573,19 @@
       toast("اكتب عنوان التوصيل من فضلك", "error");
       return null;
     }
+    if (!parseDateInputValue(deliveryDate) || deliveryDate < bounds.min || deliveryDate > bounds.max) {
+      setupDeliveryDate();
+      if (dateInput) {
+        dateInput.focus();
+        dateInput.reportValidity();
+      }
+      toast("اختار تاريخ توصيل من اليوم ولحد نهاية السنة الجاية", "error");
+      return null;
+    }
 
     const message = buildOrderMessage({
-      items, name, phone, address, notes,
+      items, name, phone, address, notes, deliveryDate,
+      deliveryDateDisplay: formatDateDisplay(deliveryDate),
       type, subtotal: totals.subtotal, fee: totals.fee, total: totals.total
     });
     saveCustomer(name, phone);

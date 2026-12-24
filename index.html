@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=12">
+  <link rel="stylesheet" href="css/styles.css?v=14">
 </head>
 <body>
 
@@ -359,6 +359,12 @@
           <label class="field" id="addressField">
             <span>عنوان التوصيل <em>*</em></span>
             <textarea id="customerAddress" name="address" rows="2" placeholder="الحي، الشارع، رقم البناية..."></textarea>
+          </label>
+
+          <label class="field" id="deliveryDateField">
+            <span>تاريخ التوصيل المطلوب <em>*</em></span>
+            <input id="deliveryDate" name="deliveryDate" type="date" required>
+            <small>تقدر تطلب اليوم وتختار يوم توصيل ثاني (مثلاً كيكة ليوم 1/1/2027). التاريخ من اليوم ولحد نهاية السنة الجاية.</small>
           </label>
 
           <label class="field">
@@ -701,9 +707,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=12"></script>
-  <script src="js/data.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
-  <script src="js/admin.js?v=12"></script>
+  <script src="js/config.js?v=14"></script>
+  <script src="js/data.js?v=14"></script>
+  <script src="js/app.js?v=14"></script>
+  <script src="js/admin.js?v=14"></script>
 </body>
 </html>
