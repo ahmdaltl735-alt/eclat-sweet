@@ -45,7 +45,8 @@ window.DEFAULT_CATALOG = {
           "price": 0,
           "available": true
         }
-      ]
+      ],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxsyuj5p_yxd8",
@@ -57,7 +58,8 @@ window.DEFAULT_CATALOG = {
       "category": "صحي",
       "image": "images/p_mxsyuj5p_yxd8-67d1116ce813.jpg",
       "available": true,
-      "extras": []
+      "extras": [],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxsyw307_k8ak",
@@ -69,7 +71,8 @@ window.DEFAULT_CATALOG = {
       "category": "شوكولاته",
       "image": "images/p_mxsyw307_k8ak-69214b12b057.jpg",
       "available": true,
-      "extras": []
+      "extras": [],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxsyzv13_cn7s",
@@ -81,7 +84,8 @@ window.DEFAULT_CATALOG = {
       "category": "غربي",
       "image": "images/p_mxsyzv13_cn7s-da6d9228111a.jpg",
       "available": true,
-      "extras": []
+      "extras": [],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxsz2t0n_a2my",
@@ -112,7 +116,8 @@ window.DEFAULT_CATALOG = {
           "price": 0,
           "available": true
         }
-      ]
+      ],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxsz437m_uv6d",
@@ -124,7 +129,8 @@ window.DEFAULT_CATALOG = {
       "category": "كيك",
       "image": "images/p_mxsz437m_uv6d-54cffe69e697.jpg",
       "available": true,
-      "extras": []
+      "extras": [],
+      "extrasRequired": 0
     },
     {
       "id": "p_mxz2pdi2_y3m9",
@@ -167,7 +173,8 @@ window.DEFAULT_CATALOG = {
           "price": 0,
           "available": true
         }
-      ]
+      ],
+      "extrasRequired": 0
     },
     {
       "id": "p_my06d6w1_6nzb",
@@ -179,8 +186,9 @@ window.DEFAULT_CATALOG = {
       "category": "كيك",
       "image": "images/p_my06d6w1_6nzb-d2c0f54b1328.jpg",
       "available": true,
-      "extras": []
+      "extras": [],
+      "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798057119035
+  "updatedAt": 1798074347872
 };
