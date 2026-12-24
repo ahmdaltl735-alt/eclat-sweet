@@ -123,7 +123,7 @@ window.DEFAULT_CATALOG = {
       "id": "p_mxsz437m_uv6d",
       "name": "كيك عيد ميلاد",
       "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 15 سم تكفي 8 أشخاص",
-      "note": "",
+      "note": "الشكل و الطعم بتقدر تكتبلي اياه بالمحادثة لما يتم الطلب",
       "price": 50,
       "oldPrice": 0,
       "category": "كيك",
@@ -174,7 +174,7 @@ window.DEFAULT_CATALOG = {
       "id": "p_my06d6w1_6nzb",
       "name": "كيكة عيد ميلاد حجم صغير",
       "description": "كيكة عيد ميلاد ارتفاع 8 سم و عرض 10 سم تكفي 4 أشخاص",
-      "note": "",
+      "note": "الشكل و الطعم بتقدر تكتبلي اياه بالمحادثة لما يتم الطلب",
       "price": 25,
       "oldPrice": 0,
       "category": "كيك",
@@ -184,5 +184,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798114924455
+  "updatedAt": 1798115256382
 };
