@@ -1567,6 +1567,13 @@
       toast("اكتب اسمك من فضلك", "error");
       return null;
     }
+    const phoneDigits = phone.replace(/[^\d]/g, "");
+    if (phoneDigits.length < 8 || phoneDigits.length > 15) {
+      phoneInput.focus();
+      phoneInput.reportValidity();
+      toast("اكتب رقم تواصل صحيح من فضلك (مثل 05...)", "error");
+      return null;
+    }
     if (type === "delivery" && address.length < 4) {
       addressInput.focus();
       addressInput.reportValidity();
