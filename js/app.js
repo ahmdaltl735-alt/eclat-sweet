@@ -788,6 +788,7 @@
         ${discountBadge}
         ${rewardBadge}
         ${product.available ? "" : '<div class="unavailable-overlay">غير متوفر حالياً</div>'}
+        <button class="image-zoom-btn" type="button" data-zoom aria-label="تكبير صورة ${escapeHtml(product.name)}" title="شوف الصورة أكبر"><svg><use href="#i-eye"/></svg> تكبير</button>
       </div>
       <div class="product-body">
         <div class="product-top">
@@ -1338,6 +1339,21 @@
     }
   }
 
+  function openImageLightbox(product) {
+    if (!product) return;
+    const modal = $("#imageLightbox");
+    const img = $("#lightboxImage");
+    const caption = $("#lightboxCaption");
+    if (!modal || !img) return;
+    const name = String(product.name || "المنتج");
+    delete img.dataset.placeholder;
+    img.dataset.name = name;
+    img.alt = name;
+    img.src = product.image || placeholderImage(name);
+    if (caption) caption.textContent = name;
+    openModal(modal, $(".lightbox-close", modal));
+  }
+
   function openCart() {
     const drawer = $("#cartDrawer");
     const scrim = $("#scrim");
@@ -1672,6 +1688,10 @@
         const card = event.target.closest(".product-card");
         if (!card) return;
         const id = card.dataset.id;
+        if (event.target.closest("[data-zoom], .product-media")) {
+          openImageLightbox(productById(id));
+          return;
+        }
         const actionButton = event.target.closest("[data-act]");
         if (actionButton) {
           event.stopPropagation();
@@ -1783,6 +1803,22 @@
         if (!action) return;
         changeCustomizerQty(action.dataset.customizerAct === "inc" ? 1 : -1);
       });
+    }
+    const customizerHero = $("#customizerModal .customizer-hero");
+    if (customizerHero) {
+      customizerHero.addEventListener("click", (event) => {
+        if (!event.target.closest("#customizerImage")) return;
+        openImageLightbox(productById(state.customizer.productId));
+      });
+    }
+    const lightboxImg = $("#lightboxImage");
+    if (lightboxImg) {
+      lightboxImg.addEventListener("error", () => {
+        if (lightboxImg.dataset.placeholder === "1") return;
+        lightboxImg.dataset.placeholder = "1";
+        lightboxImg.src = placeholderImage(lightboxImg.dataset.name || "");
+      });
+      lightboxImg.addEventListener("click", () => closeModal($("#imageLightbox")));
     }
     const customizerAdd = $("#customizerAdd");
     if (customizerAdd) customizerAdd.addEventListener("click", confirmCustomizer);
