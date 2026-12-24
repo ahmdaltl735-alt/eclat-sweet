@@ -16,7 +16,7 @@ window.DEFAULT_CATALOG = {
       "description": "صندوق كوكيز مكون من 5 حبات كوكيز عادي مع صوصات من اختيارك",
       "note": "",
       "price": 15,
-      "oldPrice": 50,
+      "oldPrice": 0,
       "category": "كوكيز",
       "image": "images/p_mxsysr6c_dyv3-f21505d4c0d8.jpg",
       "available": true,
@@ -190,5 +190,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798074408726
+  "updatedAt": 1798074487324
 };
