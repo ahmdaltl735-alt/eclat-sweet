@@ -23,19 +23,19 @@ window.DEFAULT_CATALOG = {
       "extras": [
         {
           "id": "x_mxsypsxk_p8uv",
-          "name": "نوتلا",
+          "name": "صوص نوتيلا",
           "price": 0.5,
           "available": true
         },
         {
           "id": "x_mxsyq8o5_l0f8",
-          "name": "لوتس",
+          "name": "صوص لوتوس",
           "price": 1,
           "available": true
         },
         {
           "id": "x_mxsyqcyp_7ab2",
-          "name": "فستق حلبي",
+          "name": "صوص فستق حلبي",
           "price": 1.5,
           "available": true
         },
@@ -190,5 +190,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798074634282
+  "updatedAt": 1798074744090
 };
