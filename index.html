@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=15">
+  <link rel="stylesheet" href="css/styles.css?v=16">
 </head>
 <body>
 
@@ -471,6 +471,7 @@
       </div>
       <nav class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
         <button class="admin-tab is-active" type="button" data-admin-tab="products" role="tab" aria-selected="true"><svg><use href="#i-box"/></svg> المنتجات</button>
+        <button class="admin-tab" type="button" data-admin-tab="reports" role="tab" aria-selected="false"><svg><use href="#i-spark"/></svg> التقارير</button>
         <button class="admin-tab" type="button" data-admin-tab="settings" role="tab" aria-selected="false"><svg><use href="#i-settings"/></svg> إعدادات المتجر</button>
         <button class="admin-tab" type="button" data-admin-tab="backup" role="tab" aria-selected="false"><svg><use href="#i-download"/></svg> النشر والنسخ</button>
       </nav>
@@ -503,6 +504,67 @@
           <h3>ما في منتجات بعد</h3>
           <p>ابدأ بإضافة أول صنف لقائمتك.</p>
           <button class="btn btn-primary" type="button" id="addFirstProduct">إضافة منتج</button>
+        </div>
+      </section>
+
+      <!-- التقارير -->
+      <section class="admin-view" data-admin-view="reports" hidden>
+        <div class="admin-view-head">
+          <div>
+            <h1>التقارير</h1>
+            <p>مبيعات وطلبات مؤكدة على هذا الجهاز، مع مقارنة كل يوم باللي قبله.</p>
+          </div>
+        </div>
+
+        <div class="admin-note">
+          <svg><use href="#i-spark"/></svg>
+          <span>التقارير تحفظ البيانات <b>على هذا الجهاز/المتصفح فقط</b>. الطلبات اللي تيجي عبر واتساب من أجهزة الزبائن ما بتسجّل تلقائياً — سجّلها يدوياً من النموذج تحت، أو استخدم الموقع من جهاز الإدارة. الأرقام هي <b>إجمالي المبيعات</b> (شامل التوصيل، وليس صافي الربح).</span>
+        </div>
+
+        <div class="card report-card">
+          <h2>إضافة مبيعات يدوياً</h2>
+          <p class="card-sub">سجّل طلبات اليوم أو أي يوم مضى (مثلاً بعد ما توصلها على واتساب)، وبينما بتظهر فوراً في الرسم والمقارنة.</p>
+          <form class="report-form" id="reportForm">
+            <label class="field">
+              <span>التاريخ</span>
+              <input id="reportDate" type="date" required>
+            </label>
+            <label class="field">
+              <span>عدد الطلبات</span>
+              <input id="reportCount" type="number" min="1" max="999" step="1" value="1" required>
+            </label>
+            <label class="field">
+              <span>إجمالي المبيعات (₪)</span>
+              <input id="reportTotal" type="number" min="0" max="999999" step="0.01" placeholder="0" required>
+            </label>
+            <button class="btn btn-primary" type="submit">إضافة للسجل</button>
+            <button class="btn btn-outline" type="button" id="clearReportsBtn">مسح السجل</button>
+          </form>
+        </div>
+
+        <div class="report-stats" id="reportStats">
+          <div class="report-stat"><span class="report-stat-label">طلبات مسجّلة</span><strong id="repOrders">0</strong></div>
+          <div class="report-stat"><span class="report-stat-label">إجمالي المبيعات</span><strong id="repRevenue">0 ₪</strong></div>
+          <div class="report-stat is-best"><span class="report-stat-label">أفضل يوم (أعلى مبيعات)</span><strong id="repBestDay">—</strong><small id="repBestValue"></small></div>
+        </div>
+
+        <div class="card report-card">
+          <h2>المبيعات اليومية (مقارنة باليوم السابق)</h2>
+          <p class="card-sub">كل عمود = مبيعات يوم. الأرقام تحت العمود تبين الفرق عن اليوم اللي قبله. اليوم الأعلى مميّز بالذهبي.</p>
+          <div class="report-chart-wrap">
+            <div class="report-chart" id="reportChart"></div>
+          </div>
+          <p class="report-empty" id="reportEmpty" hidden>ما في طلبات مسجّلة بعد. أول طلب يتأكد إرساله من هذا الجهاز رح يظهر هنا.</p>
+        </div>
+
+        <div class="card report-card">
+          <h2>تفصيل الأيام</h2>
+          <div class="report-table-wrap">
+            <table class="report-table">
+              <thead><tr><th>اليوم</th><th>عدد الطلبات</th><th>المبيعات</th><th>مقارنة باللي قبله</th></tr></thead>
+              <tbody id="reportTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -707,9 +769,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=15"></script>
-  <script src="js/data.js?v=15"></script>
-  <script src="js/app.js?v=15"></script>
-  <script src="js/admin.js?v=15"></script>
+  <script src="js/config.js?v=16"></script>
+  <script src="js/data.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
+  <script src="js/admin.js?v=16"></script>
 </body>
 </html>

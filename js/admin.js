@@ -352,12 +352,103 @@
       view.hidden = view.dataset.adminView !== tab;
     });
     if (tab === "products") renderAdminProducts();
+    if (tab === "reports") renderReports();
     if (tab === "settings") fillSettings();
     if (tab === "backup") {
       renderBackupMeta();
       refreshPublishDirtyState();
       fillPublishForm();
       renderPublishMeta();
+    }
+  }
+
+  /* ============================ التقارير ============================ */
+
+  function reportDayLabel(day) {
+    const parts = String(day || "").split("-");
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}` : String(day || "");
+  }
+
+  function reportDeltaText(change, pct) {
+    const amount = Number(change) || 0;
+    const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
+    const main = `${sign}${Shop.formatPrice(Math.abs(amount))}`;
+    if (!Number.isFinite(pct) || pct === null || amount === 0) return main;
+    return `${main} (${sign}${Math.abs(pct)}%)`;
+  }
+
+  function renderReports() {
+    const dateInput = $("#reportDate");
+    if (dateInput) {
+      const today = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      dateInput.max = todayStr;
+      if (!dateInput.value) dateInput.value = todayStr;
+    }
+    const stats = typeof Shop.getOrderDailyStats === "function"
+      ? Shop.getOrderDailyStats(30)
+      : { days: [], best: null, totalRevenue: 0, totalOrders: 0 };
+    const days = stats.days || [];
+    const best = stats.best;
+
+    const setText = (selector, text) => {
+      const node = $(selector);
+      if (node) node.textContent = text;
+    };
+    setText("#repOrders", String(stats.totalOrders || 0));
+    setText("#repRevenue", Shop.formatPrice(stats.totalRevenue || 0));
+    setText("#repBestDay", best ? best.day.replaceAll("-", "/") : "—");
+    setText("#repBestValue", best ? `${Shop.formatPrice(best.revenue)} · ${best.orders} طلب` : "");
+
+    const empty = $("#reportEmpty");
+    const chart = $("#reportChart");
+    const body = $("#reportTableBody");
+    if (empty) empty.hidden = (stats.totalOrders || 0) > 0;
+
+    if (chart) {
+      if (!days.length || !(stats.totalOrders > 0)) {
+        chart.innerHTML = "";
+      } else {
+        const max = Math.max(...days.map((day) => Number(day.revenue) || 0), 1);
+        chart.innerHTML = days.slice().reverse().map((day) => {
+          const revenue = Number(day.revenue) || 0;
+          const height = revenue > 0 ? Math.max(6, Math.round((revenue / max) * 100)) : 2;
+          const hasPrev = day.hasPrev !== false;
+          const delta = hasPrev ? reportDeltaText(day.change, day.changePct) : "—";
+          const deltaClass = !hasPrev || day.change === 0 ? "flat" : (day.change > 0 ? "up" : "down");
+          const title = `${day.day.replaceAll("-", "/")} — ${day.orders} طلب — ${Shop.formatPrice(revenue)}`;
+          return `<div class="report-col ${day.isBest ? "is-best" : ""}" title="${escapeHtml(title)}">
+            ${day.isBest ? `<span class="report-best-tag">الأعلى</span>` : ""}
+            <div class="report-bar-wrap">
+              <div class="report-bar" style="height:${height}%">
+                ${revenue > 0 ? `<span class="report-bar-val">${escapeHtml(Shop.formatAmount(revenue))}</span>` : ""}
+              </div>
+            </div>
+            <span class="report-day">${escapeHtml(reportDayLabel(day.day))}</span>
+            <span class="report-orders">${day.orders} طلب</span>
+            <span class="report-delta ${deltaClass}">${escapeHtml(delta)}</span>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    if (body) {
+      if (!days.length || !(stats.totalOrders > 0)) {
+        body.innerHTML = `<tr><td colspan="4" class="report-empty">ما في طلبات مسجّلة بعد.</td></tr>`;
+      } else {
+        body.innerHTML = days.slice().reverse().map((day) => {
+          const hasPrev = day.hasPrev !== false;
+          const delta = hasPrev ? reportDeltaText(day.change, day.changePct) : "—";
+          const deltaClass = !hasPrev || day.change === 0 ? "delta-flat" : (day.change > 0 ? "delta-up" : "delta-down");
+          return `<tr class="${day.isBest ? "is-best" : ""}">
+            <td>${escapeHtml(day.day.replaceAll("-", "/"))}${day.isBest ? " ⭐" : ""}</td>
+            <td>${day.orders}</td>
+            <td>${escapeHtml(Shop.formatPrice(day.revenue))}</td>
+            <td class="${deltaClass}">${escapeHtml(delta)}</td>
+          </tr>`;
+        }).join("");
+      }
     }
   }
 
@@ -1665,7 +1756,7 @@
   async function resetAll() {
     if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
     await Shop.removeCatalog();
-    ["cart", "password", "customerName", "publish", "publishToken", "loyalty"].forEach((key) => {
+    ["cart", "password", "customerName", "publish", "publishToken", "loyalty", "orderLog"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
     try {
@@ -1689,6 +1780,45 @@
     $$("[data-admin-tab]").forEach((button) => {
       button.addEventListener("click", () => switchTab(button.dataset.adminTab));
     });
+
+    const reportForm = $("#reportForm");
+    if (reportForm) {
+      reportForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const day = $("#reportDate").value;
+        const count = Math.floor(Number($("#reportCount").value) || 0);
+        const total = Number($("#reportTotal").value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+          Shop.toast("اختار تاريخاً صحيحاً", "error");
+          return;
+        }
+        if (count < 1 || count > 999) {
+          Shop.toast("عدد الطلبات لازم يكون بين 1 و 999", "error");
+          return;
+        }
+        if (!Number.isFinite(total) || total < 0) {
+          Shop.toast("اكتب إجمالي مبيعات صحيح", "error");
+          return;
+        }
+        if (typeof Shop.recordOrderLog !== "function" || !Shop.recordOrderLog({ day, count, total })) {
+          Shop.toast("تعذّر حفظ البيانات على هذا الجهاز", "error");
+          return;
+        }
+        $("#reportTotal").value = "";
+        $("#reportCount").value = "1";
+        renderReports();
+        Shop.toast("أضفنا البيانات للتقارير", "success");
+      });
+    }
+    const clearReportsBtn = $("#clearReportsBtn");
+    if (clearReportsBtn) {
+      clearReportsBtn.addEventListener("click", () => {
+        if (!window.confirm("سيتم مسح كل الطلبات المسجّلة في التقارير على هذا الجهاز. هل أنت متأكد؟")) return;
+        if (typeof Shop.clearOrderLog === "function") Shop.clearOrderLog();
+        renderReports();
+        Shop.toast("مسحنا سجل التقارير");
+      });
+    }
 
     const addButtons = ["#addProductBtn", "#addFirstProduct"];
     addButtons.forEach((selector) => {

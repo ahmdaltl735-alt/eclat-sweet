@@ -533,6 +533,126 @@
     storage.set(CFG.storage.loyalty, state.loyalty);
   }
 
+  /* ============================ سجل الطلبات (تقارير محلية) ============================ */
+
+  function normalizeOrderLogEntry(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const at = String(raw.at || "").trim();
+    const date = at ? new Date(at) : null;
+    const validDate = date && !Number.isNaN(date.getTime()) ? date : null;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.day || "")) ? String(raw.day) : (validDate ? toDateInputValue(validDate) : "");
+    if (!day) return null;
+    const total = round2(Math.max(0, toNumber(raw.total, 0)));
+    const count = Math.max(0, Math.floor(toNumber(raw.count, 0)));
+    return {
+      id: String(raw.id || "").trim() || `o_${Date.now().toString(36)}`,
+      at: validDate ? validDate.toISOString() : `${day}T00:00:00.000Z`,
+      day,
+      total,
+      count,
+      deliveryDate: /^\d{4}-\d{2}-\d{2}$/.test(String(raw.deliveryDate || "")) ? String(raw.deliveryDate) : ""
+    };
+  }
+
+  function loadOrderLog() {
+    const raw = storage.get(CFG.storage.orderLog, []);
+    const list = Array.isArray(raw) ? raw : [];
+    return list.map(normalizeOrderLogEntry).filter(Boolean).slice(-1000);
+  }
+
+  function saveOrderLog(entries) {
+    return storage.set(CFG.storage.orderLog, Array.isArray(entries) ? entries.slice(-1000) : []);
+  }
+
+  function clearOrderLog() {
+    return saveOrderLog([]);
+  }
+
+  function recordOrderLog(summary) {
+    const source = summary && typeof summary === "object" ? summary : {};
+    const now = new Date();
+    const today = toDateInputValue(now);
+    const manualDay = /^\d{4}-\d{2}-\d{2}$/.test(String(source.day || "")) ? String(source.day) : "";
+    const day = manualDay || today;
+    const entry = normalizeOrderLogEntry({
+      id: `o_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      at: day === today ? now.toISOString() : `${day}T12:00:00.000Z`,
+      day,
+      total: round2(Math.max(0, toNumber(source.total, 0))),
+      count: Math.max(0, Math.floor(toNumber(source.count, 0))),
+      deliveryDate: String(source.deliveryDate || "")
+    });
+    if (!entry) return null;
+    const entries = loadOrderLog();
+    entries.push(entry);
+    saveOrderLog(entries);
+    return entry;
+  }
+
+  function getOrderDailyStats(windowDays = 30) {
+    const entries = loadOrderLog().sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.at).localeCompare(String(b.at)));
+    const byDay = new Map();
+    entries.forEach((entry) => {
+      const current = byDay.get(entry.day) || { day: entry.day, orders: 0, revenue: 0, items: 0 };
+      current.orders += 1;
+      current.revenue = round2(current.revenue + Math.max(0, toNumber(entry.total, 0)));
+      if (entry.count > 0) current.items += entry.count;
+      byDay.set(entry.day, current);
+    });
+
+    const allDays = Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day));
+    let best = null;
+    let totalRevenue = 0;
+    let totalOrders = 0;
+    allDays.forEach((day) => {
+      day.revenue = round2(day.revenue);
+      totalRevenue = round2(totalRevenue + day.revenue);
+      totalOrders += day.orders;
+      if (!best || day.revenue > best.revenue || (day.revenue === best.revenue && day.orders > best.orders)) best = day;
+    });
+
+    /* نافذة متصلة (بما فيها الأيام بدون طلبات) عشان المقارنة تكون مع اليوم السابق فعلاً */
+    const minSpan = Math.max(1, Math.min(365, Math.floor(toNumber(windowDays, 30)) || 30));
+    const end = new Date();
+    end.setHours(0, 0, 0, 0);
+    let startOffset = minSpan - 1;
+    if (allDays.length) {
+      const first = parseDateInputValue(allDays[0].day);
+      const last = parseDateInputValue(allDays[allDays.length - 1].day);
+      if (first) {
+        const diff = Math.round((end.getTime() - first.getTime()) / 86400000);
+        if (diff > startOffset) startOffset = diff;
+      }
+      if (last && last.getTime() > end.getTime()) end.setTime(last.getTime());
+    }
+    const span = Math.max(1, Math.min(365, startOffset + 1));
+    const days = [];
+    for (let offset = span - 1; offset >= 0; offset -= 1) {
+      const date = new Date(end.getFullYear(), end.getMonth(), end.getDate() - offset);
+      const key = toDateInputValue(date);
+      const found = byDay.get(key);
+      days.push({
+        day: key,
+        orders: found ? found.orders : 0,
+        revenue: found ? found.revenue : 0,
+        items: found ? found.items : 0,
+        isBest: Boolean(best && best.day === key),
+        hasPrev: false,
+        change: 0,
+        changePct: null
+      });
+    }
+    for (let index = 1; index < days.length; index += 1) {
+      days[index].hasPrev = true;
+      const prev = days[index - 1].revenue;
+      const current = days[index].revenue;
+      days[index].change = round2(current - prev);
+      days[index].changePct = prev > 0 ? Math.round(((current - prev) / prev) * 100) : (current > 0 ? 100 : 0);
+    }
+
+    return { entries, days, allDays, best, totalRevenue: round2(totalRevenue), totalOrders, windowDays: span };
+  }
+
   function loyaltyEarnedCount() {
     return Math.floor(Math.max(0, Math.floor(toNumber(state.loyalty && state.loyalty.orders, 0))) / LOYALTY_TARGET);
   }
@@ -1596,7 +1716,8 @@
       type, subtotal: totals.subtotal, fee: totals.fee, total: totals.total
     });
     saveCustomer(name, phone);
-    return { message };
+    const totalItems = items.reduce((sum, item) => sum + (Math.max(0, Math.floor(toNumber(item.qty, 0))) || 0), 0);
+    return { message, summary: { total: totals.total, count: totalItems, deliveryDate } };
   }
 
   function fallbackCopy(text) {
@@ -1655,10 +1776,14 @@
     if (modalCard) modalCard.scrollTop = 0;
   }
 
-  function sendOrder(message, channel) {
+  function sendOrder(order, channel) {
+    const payload = order && typeof order === "object" && typeof order.message === "string"
+      ? order
+      : { message: String(order || ""), summary: null };
+    const message = payload.message;
     const isMessenger = channel === "messenger";
     const url = isMessenger ? messengerLink(message) : waLink(message);
-    state.currentOrder = { message, channel };
+    state.currentOrder = { message, channel, summary: payload.summary || null };
     if (isMessenger) {
       copyOrderText(message).then((copied) => {
         if (copied) toast("نسخنا تفاصيل الطلب — الصقها في ماسنجر إذا ما ظهرت", "success");
@@ -1681,6 +1806,8 @@
   /* يُستدعى مرة واحدة عند تأكيد الزبون أنه أرسل الطلب فعلاً،
      حتى لا يُعَدّ الطلب نفسه أكثر من مرة عند إعادة الإرسال أو الرجوع. */
   function finalizeSentOrder() {
+    const summary = state.currentOrder && state.currentOrder.summary ? state.currentOrder.summary : null;
+    recordOrderLog(summary || { total: cartSubtotal(), count: getCartItems().reduce((sum, item) => sum + item.qty, 0), deliveryDate: "" });
     const rewardCount = rewardLinesInCart();
     state.loyalty.orders += 1;
     if (rewardCount > 0) {
@@ -1697,13 +1824,13 @@
     event.preventDefault();
     const order = prepareOrder();
     if (!order) return;
-    sendOrder(order.message, "whatsapp");
+    sendOrder(order, "whatsapp");
   }
 
   function sendOrderViaMessenger() {
     const order = prepareOrder();
     if (!order) return;
-    sendOrder(order.message, "messenger");
+    sendOrder(order, "messenger");
   }
 
   /* ============================ التنبيهات ============================ */
@@ -2040,7 +2167,11 @@
     syncBodyLock,
     refreshStore: refreshStoreOnly,
     renderAll,
-    fetchPublishedCatalog
+    fetchPublishedCatalog,
+    getOrderDailyStats,
+    loadOrderLog,
+    recordOrderLog,
+    clearOrderLog
   };
 
   init();
