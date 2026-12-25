@@ -8,7 +8,10 @@ window.DEFAULT_CATALOG = {
     "deliveryFee": 15,
     "hours": "يومياً من 10 صباحاً حتى 12 مساءً",
     "note": "الأسعار شاملة الضريبة · رسوم التوصيل تُضاف عند اختيار التوصيل",
-    "reportSync": { "url": "", "writeKey": "" }
+    "reportSync": {
+      "url": "",
+      "writeKey": ""
+    }
   },
   "products": [
     {
@@ -185,5 +188,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798235614235
+  "updatedAt": 1798236569714
 };
