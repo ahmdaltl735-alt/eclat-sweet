@@ -38,8 +38,11 @@
       status: "idle",
       message: "",
       lastWarnAt: 0
-    }
+    },
+    reportSync: { readKey: "" }
   };
+
+  let reportRenderSeq = 0;
 
   /* ============================ SHA-256 ============================ */
   const SHA256_K = new Uint32Array([
@@ -377,7 +380,21 @@
     return `${main} (${sign}${Math.abs(pct)}%)`;
   }
 
-  function renderReports() {
+  function setReportSyncStatus(text, tone) {
+    const node = $("#reportSyncStatus");
+    if (!node) return;
+    node.textContent = text || "";
+    node.className = `report-sync-status is-${tone || "off"}`;
+  }
+
+  function currentReportSync() {
+    const sync = Shop.getReportSyncSettings ? Shop.getReportSyncSettings() : { url: "", writeKey: "" };
+    const readKey = String(state.reportSync.readKey || "").trim();
+    return { url: sync.url, writeKey: sync.writeKey, readKey };
+  }
+
+  async function renderReports(extraEntries) {
+    const seq = ++reportRenderSeq;
     const dateInput = $("#reportDate");
     if (dateInput) {
       const today = new Date();
@@ -386,9 +403,46 @@
       dateInput.max = todayStr;
       if (!dateInput.value) dateInput.value = todayStr;
     }
-    const stats = typeof Shop.getOrderDailyStats === "function"
-      ? Shop.getOrderDailyStats(30)
-      : { days: [], best: null, totalRevenue: 0, totalOrders: 0 };
+
+    state.reportSync.readKey = String(Shop.storage.get(CFG.storage.reportReadKey, "") || "").trim();
+    const sync = currentReportSync();
+    const setVal = (selector, value) => {
+      const node = $(selector);
+      if (node) node.value = value;
+    };
+    setVal("#reportSyncUrl", sync.url);
+    setVal("#reportSyncWriteKey", sync.writeKey);
+    setVal("#reportSyncReadKey", sync.readKey);
+
+    const clearShared = $("#clearSharedReportsBtn");
+    let remoteEntries = [];
+    if (sync.url && sync.writeKey && sync.readKey) {
+      setReportSyncStatus("جاري قراءة الجدول المشترك…", "off");
+      const fetched = Shop.fetchRemoteOrderLog ? await Shop.fetchRemoteOrderLog(sync.url, sync.readKey) : null;
+      if (seq !== reportRenderSeq) return;
+      if (Array.isArray(fetched)) {
+        remoteEntries = fetched;
+        setReportSyncStatus("✅ الربط مفعّل: الطلبات تُسجَّل تلقائياً من أي جهاز بعد تأكيد الإرسال.", "ready");
+        if (clearShared) clearShared.hidden = false;
+      } else {
+        setReportSyncStatus("تعذّر قراءة الجدول الآن. تأكدي من الرابط ومفتاح العرض، أو من إعداد «أي شخص» عند النشر. تُعرض حالياً بيانات هذا الجهاز.", "error");
+        if (clearShared) clearShared.hidden = true;
+      }
+    } else if (sync.url && sync.writeKey) {
+      setReportSyncStatus("التسجيل التلقائي مفعّل للزبائن، بس أضيفي «مفتاح العرض» على هذا الجهاز لتشوفي التقارير المشتركة.", "off");
+      if (clearShared) clearShared.hidden = true;
+    } else {
+      setReportSyncStatus("التسجيل التلقائي غير مربوط بعد — تُحفظ الطلبات على هذا الجهاز فقط.", "off");
+      if (clearShared) clearShared.hidden = true;
+    }
+
+    const mergedRemote = remoteEntries.concat(Array.isArray(extraEntries) ? extraEntries : []);
+    paintReports(typeof Shop.getOrderDailyStats === "function"
+      ? Shop.getOrderDailyStats(30, mergedRemote)
+      : { days: [], best: null, totalRevenue: 0, totalOrders: 0 });
+  }
+
+  function paintReports(stats) {
     const days = stats.days || [];
     const best = stats.best;
 
@@ -1756,7 +1810,7 @@
   async function resetAll() {
     if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
     await Shop.removeCatalog();
-    ["cart", "password", "customerName", "publish", "publishToken", "loyalty", "orderLog"].forEach((key) => {
+    ["cart", "password", "customerName", "publish", "publishToken", "loyalty", "orderLog", "reportReadKey"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
     try {
@@ -1800,23 +1854,91 @@
           Shop.toast("اكتب إجمالي مبيعات صحيح", "error");
           return;
         }
-        if (typeof Shop.recordOrderLog !== "function" || !Shop.recordOrderLog({ day, count, total })) {
+        const entry = typeof Shop.recordOrderLog === "function" ? Shop.recordOrderLog({ day, count, total }) : null;
+        if (!entry) {
           Shop.toast("تعذّر حفظ البيانات على هذا الجهاز", "error");
           return;
         }
         $("#reportTotal").value = "";
         $("#reportCount").value = "1";
-        renderReports();
+        renderReports([entry]);
         Shop.toast("أضفنا البيانات للتقارير", "success");
       });
     }
+
+    const reportSyncForm = $("#reportSyncForm");
+    if (reportSyncForm) {
+      reportSyncForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const url = $("#reportSyncUrl").value.trim();
+        const writeKey = $("#reportSyncWriteKey").value.trim();
+        const readKey = $("#reportSyncReadKey").value.trim();
+        if (!Shop.isValidReportUrl || !Shop.isValidReportUrl(url)) {
+          Shop.toast("الرابط لازم يكون رابط «تطبيق الويب» من Google يبدأ بـ script.google.com وينتهي بـ /exec", "error");
+          $("#reportSyncUrl").focus();
+          return;
+        }
+        if (writeKey.length < 4 || readKey.length < 4) {
+          Shop.toast("المفتاحين لازم يكون كل واحد 4 أحرف على الأقل", "error");
+          return;
+        }
+        if (writeKey === readKey) {
+          Shop.toast("مفتاح التسجيل ومفتاح العرض لازم يكونوا مختلفين", "error");
+          return;
+        }
+        setReportSyncStatus("جاري اختبار الربط بالجدول…", "off");
+        const data = Shop.fetchRemoteOrderLog ? await Shop.fetchRemoteOrderLog(url, readKey) : null;
+        if (!data) {
+          setReportSyncStatus("ما قدرت أتصل بالجدول. تأكدي إنك نشرتِه كـ «تطبيق ويب» ومن لديه حق الوصول «أي شخص»، وإن مفتاح العرض صحيح.", "error");
+          Shop.toast("فشل اختبار الربط — راجعي الرابط ومفتاح العرض", "error");
+          return;
+        }
+        Shop.storage.set(CFG.storage.reportReadKey, readKey);
+        state.reportSync.readKey = readKey;
+        const catalog = Shop.getCatalog();
+        catalog.store = Object.assign({}, catalog.store, { reportSync: { url, writeKey } });
+        const result = await Shop.applyCatalog(catalog, { persist: true });
+        setSaveState(result.saved);
+        markCatalogDirty();
+        renderReports(data);
+        if (result.saved) {
+          Shop.toast(isPublishReady()
+            ? "تم تفعيل التسجيل التلقائي! يُنشر للزبائن خلال حوالي دقيقة"
+            : "تم اختبار الربط وحفظه، لكن لازم تربطي النشر مع GitHub وتنشريه عشان أجهزة الزبائن تسجّل تلقائياً",
+          isPublishReady() ? "success" : "info");
+        } else {
+          Shop.toast("تم اختبار الربط، لكن تعذّر حفظ إعداداته على هذا الجهاز", "error");
+        }
+      });
+    }
+
+    const reportRefresh = $("#reportRefresh");
+    if (reportRefresh) reportRefresh.addEventListener("click", () => renderReports());
+
     const clearReportsBtn = $("#clearReportsBtn");
     if (clearReportsBtn) {
       clearReportsBtn.addEventListener("click", () => {
-        if (!window.confirm("سيتم مسح كل الطلبات المسجّلة في التقارير على هذا الجهاز. هل أنت متأكد؟")) return;
+        if (!window.confirm("سيتم مسح الطلبات المحفوظة على هذا الجهاز فقط. هل أنت متأكد؟")) return;
         if (typeof Shop.clearOrderLog === "function") Shop.clearOrderLog();
         renderReports();
-        Shop.toast("مسحنا سجل التقارير");
+        Shop.toast("مسحنا سجل هذا الجهاز");
+      });
+    }
+
+    const clearSharedReportsBtn = $("#clearSharedReportsBtn");
+    if (clearSharedReportsBtn) {
+      clearSharedReportsBtn.addEventListener("click", async () => {
+        const sync = currentReportSync();
+        if (!sync.url || !sync.readKey) return;
+        if (!window.confirm("سيتم مسح كل الطلبات من الجدول المشترك لكل الأجهزة. هل أنت متأكد؟")) return;
+        const ok = Shop.clearRemoteOrderLog ? await Shop.clearRemoteOrderLog(sync.url, sync.readKey) : false;
+        if (!ok) {
+          Shop.toast("تعذّر مسح الجدول المشترك", "error");
+          return;
+        }
+        if (typeof Shop.clearOrderLog === "function") Shop.clearOrderLog();
+        renderReports([]);
+        Shop.toast("مسحنا الجدول المشترك", "success");
       });
     }
 

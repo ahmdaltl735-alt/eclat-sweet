@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=16">
+  <link rel="stylesheet" href="css/styles.css?v=17">
 </head>
 <body>
 
@@ -518,12 +518,44 @@
 
         <div class="admin-note">
           <svg><use href="#i-spark"/></svg>
-          <span>التقارير تحفظ البيانات <b>على هذا الجهاز/المتصفح فقط</b>. الطلبات اللي تيجي عبر واتساب من أجهزة الزبائن ما بتسجّل تلقائياً — سجّلها يدوياً من النموذج تحت، أو استخدم الموقع من جهاز الإدارة. الأرقام هي <b>إجمالي المبيعات</b> (شامل التوصيل، وليس صافي الربح).</span>
+          <span>الأرقام هي <b>إجمالي المبيعات</b> (شامل التوصيل، وليس صافي الربح). بتُسجَّل تلقائياً أول ما الزبون يضغط «تم إرسال الطلب — تفريغ السلة»، وتظهر من أي جهاز بعد ربط جدول Google تحت.</span>
         </div>
 
         <div class="card report-card">
-          <h2>إضافة مبيعات يدوياً</h2>
-          <p class="card-sub">سجّل طلبات اليوم أو أي يوم مضى (مثلاً بعد ما توصلها على واتساب)، وبينما بتظهر فوراً في الرسم والمقارنة.</p>
+          <h2>التسجيل التلقائي (بدون إدخال يدوي)</h2>
+          <p class="card-sub">اربطي جدول Google مرة واحدة، ومن بعدها كل طلب يتأكد من أي جهاز بيسجّل لحاله، وتشوفيه هنا فوراً.</p>
+          <details class="report-guide">
+            <summary>خطوات تجهيز جدول Google (مرة واحدة فقط)</summary>
+            <ol>
+              <li>افتحي <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> وأنشئي «مشروع جديد».</li>
+              <li>الصقي الكود الجاهز من ملف <code>google-apps-script/Code.gs</code> مكان الكود الموجود.</li>
+              <li>بدّلي <code>WRITE_KEY</code> و <code>READ_KEY</code> بكلمتين مختلفتين من اختيارك واحفظيهما في مفكرتك.</li>
+              <li>اضغطي «نشر» ← «نشر جديد» ← «تطبيق ويب»، التنفيذ باسم «أنا»، ومن لديه حق الوصول «أي شخص».</li>
+              <li>انسخي رابط تطبيق الويب (ينتهي بـ <code>/exec</code>) والصقيه مع المفتاحين في النموذج تحت ← «حفظ واختبار الربط».</li>
+            </ol>
+            <p>الجدول يُنشأ لحاله في Google Drive، ولا يقدر يفتحه إلا حسابك. <b>مفتاح العرض لا يُنشر مع الموقع</b>، أما الرابط ومفتاح التسجيل فيُنشران مع الكتالوج عشان أجهزة الزبائن تسجّل منه.</p>
+          </details>
+          <form class="report-form" id="reportSyncForm">
+            <label class="field">
+              <span>رابط تطبيق الويب</span>
+              <input id="reportSyncUrl" type="url" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>مفتاح التسجيل (يُنشر مع الموقع)</span>
+              <input id="reportSyncWriteKey" type="text" dir="ltr" placeholder="WRITE_KEY" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>مفتاح العرض (على جهازك فقط)</span>
+              <input id="reportSyncReadKey" type="password" dir="ltr" placeholder="READ_KEY" autocomplete="off">
+            </label>
+            <button class="btn btn-primary" type="submit">حفظ واختبار الربط</button>
+          </form>
+          <p class="report-sync-status" id="reportSyncStatus" aria-live="polite"></p>
+        </div>
+
+        <div class="card report-card">
+          <h2>إضافة مبيعات يدوياً (اختياري)</h2>
+          <p class="card-sub">للطلبات اللي فاتت قبل تفعيل الربط، أو لو أضفتِ طلباً ما سجّل من الموقع. تُضاف للسجل المشترك أيضاً إذا كان الربط مفعّلاً.</p>
           <form class="report-form" id="reportForm">
             <label class="field">
               <span>التاريخ</span>
@@ -538,7 +570,8 @@
               <input id="reportTotal" type="number" min="0" max="999999" step="0.01" placeholder="0" required>
             </label>
             <button class="btn btn-primary" type="submit">إضافة للسجل</button>
-            <button class="btn btn-outline" type="button" id="clearReportsBtn">مسح السجل</button>
+            <button class="btn btn-outline" type="button" id="clearReportsBtn">مسح سجل هذا الجهاز</button>
+            <button class="btn btn-ghost" type="button" id="clearSharedReportsBtn" hidden>مسح الجدول المشترك</button>
           </form>
         </div>
 
@@ -549,8 +582,13 @@
         </div>
 
         <div class="card report-card">
-          <h2>المبيعات اليومية (مقارنة باليوم السابق)</h2>
-          <p class="card-sub">كل عمود = مبيعات يوم. الأرقام تحت العمود تبين الفرق عن اليوم اللي قبله. اليوم الأعلى مميّز بالذهبي.</p>
+          <div class="report-card-head">
+            <div>
+              <h2>المبيعات اليومية (مقارنة باليوم السابق)</h2>
+              <p class="card-sub">كل عمود = مبيعات يوم. الأرقام تحت العمود تبين الفرق عن اليوم اللي قبله. اليوم الأعلى مميّز بالذهبي.</p>
+            </div>
+            <button class="btn btn-outline" type="button" id="reportRefresh"><svg><use href="#i-refresh"/></svg> تحديث</button>
+          </div>
           <div class="report-chart-wrap">
             <div class="report-chart" id="reportChart"></div>
           </div>
@@ -769,9 +807,9 @@
     <div class="noscript">هذه الصفحة تحتاج تشغيل JavaScript في المتصفح لعرض القائمة وإرسال الطلب.</div>
   </noscript>
 
-  <script src="js/config.js?v=16"></script>
-  <script src="js/data.js?v=16"></script>
-  <script src="js/app.js?v=16"></script>
-  <script src="js/admin.js?v=16"></script>
+  <script src="js/config.js?v=17"></script>
+  <script src="js/data.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
+  <script src="js/admin.js?v=17"></script>
 </body>
 </html>

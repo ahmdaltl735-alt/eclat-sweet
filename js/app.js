@@ -314,7 +314,11 @@
       currency: String(rawStore.currency == null ? base.store.currency : rawStore.currency).trim().slice(0, 4),
       deliveryFee: Math.max(0, toNumber(rawStore.deliveryFee, base.store.deliveryFee)),
       hours: String(rawStore.hours == null ? base.store.hours : rawStore.hours).trim(),
-      note: String(rawStore.note == null ? base.store.note : rawStore.note).trim()
+      note: String(rawStore.note == null ? base.store.note : rawStore.note).trim(),
+      reportSync: {
+        url: isValidReportUrl(rawStore.reportSync && rawStore.reportSync.url) ? String(rawStore.reportSync.url).trim() : "",
+        writeKey: String(rawStore.reportSync && rawStore.reportSync.writeKey || "").trim().slice(0, 80)
+      }
     };
 
     const products = (Array.isArray(source.products) ? source.products : []).map((product, index) => {
@@ -568,6 +572,88 @@
     return saveOrderLog([]);
   }
 
+  function isValidReportUrl(value) {
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\/?$/.test(String(value || "").trim());
+  }
+
+  function getReportSyncSettings() {
+    const store = state.catalog && state.catalog.store ? state.catalog.store : {};
+    const sync = store.reportSync && typeof store.reportSync === "object" ? store.reportSync : {};
+    return {
+      url: isValidReportUrl(sync.url) ? String(sync.url).trim() : "",
+      writeKey: String(sync.writeKey || "").trim()
+    };
+  }
+
+  /* إرسال الطلب المؤكد إلى الجدول المشترك (من أي جهاز) دون تعطيل إتمام الطلب */
+  function postRemoteOrderLog(entry) {
+    const sync = getReportSyncSettings();
+    if (!sync.url || !sync.writeKey || !entry) return Promise.resolve(false);
+    try {
+      return fetch(sync.url, {
+        method: "POST",
+        mode: "no-cors",
+        body: new URLSearchParams({
+          action: "log",
+          writeKey: sync.writeKey,
+          day: entry.day,
+          at: entry.at,
+          total: String(entry.total || 0),
+          count: String(entry.count || 1),
+          deliveryDate: entry.deliveryDate || "",
+          source: "site"
+        })
+      }).then(() => true).catch(() => false);
+    } catch (error) {
+      return Promise.resolve(false);
+    }
+  }
+
+  let reportJsonpSeq = 0;
+  function remoteReportRequest(url, readKey, action, callback) {
+    if (!isValidReportUrl(url) || !String(readKey || "").trim()) {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      const cbName = `__eclatReport_${Date.now().toString(36)}_${++reportJsonpSeq}`;
+      const script = document.createElement("script");
+      let done = false;
+      const cleanup = () => {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      const timer = window.setTimeout(() => {
+        cleanup();
+        resolve(null);
+      }, 10000);
+      window[cbName] = (data) => {
+        cleanup();
+        if (callback) callback(data);
+        resolve(data && data.ok ? data : null);
+      };
+      script.onerror = () => {
+        cleanup();
+        resolve(null);
+      };
+      const sep = String(url).includes("?") ? "&" : "?";
+      script.src = `${url}${sep}action=${encodeURIComponent(action || "stats")}&readKey=${encodeURIComponent(String(readKey).trim())}&callback=${cbName}&_=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  function fetchRemoteOrderLog(url, readKey) {
+    return remoteReportRequest(url, readKey, "stats").then((data) =>
+      data && Array.isArray(data.entries) ? data.entries : null
+    );
+  }
+
+  function clearRemoteOrderLog(url, readKey) {
+    return remoteReportRequest(url, readKey, "clear").then((data) => Boolean(data && data.ok));
+  }
+
   function recordOrderLog(summary) {
     const source = summary && typeof summary === "object" ? summary : {};
     const now = new Date();
@@ -586,11 +672,37 @@
     const entries = loadOrderLog();
     entries.push(entry);
     saveOrderLog(entries);
+    postRemoteOrderLog(entry);
     return entry;
   }
 
-  function getOrderDailyStats(windowDays = 30) {
-    const entries = loadOrderLog().sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.at).localeCompare(String(b.at)));
+  function orderEntrySignature(entry) {
+    return [
+      String(entry.day || ""),
+      String(entry.at || ""),
+      String(round2(toNumber(entry.total, 0))),
+      String(Math.max(0, Math.floor(toNumber(entry.count, 0))))
+    ].join("|");
+  }
+
+  function mergeOrderEntries(localList, remoteList) {
+    const seen = new Set();
+    const merged = [];
+    (Array.isArray(localList) ? localList : []).concat(Array.isArray(remoteList) ? remoteList : [])
+      .forEach((raw) => {
+        const entry = normalizeOrderLogEntry(raw);
+        if (!entry) return;
+        const key = orderEntrySignature(entry);
+        if (seen.has(key)) return;
+        seen.add(key);
+        merged.push(entry);
+      });
+    return merged;
+  }
+
+  function getOrderDailyStats(windowDays = 30, remoteEntries = null) {
+    const entries = mergeOrderEntries(loadOrderLog(), remoteEntries)
+      .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.at).localeCompare(String(b.at)));
     const byDay = new Map();
     entries.forEach((entry) => {
       const current = byDay.get(entry.day) || { day: entry.day, orders: 0, revenue: 0, items: 0 };
@@ -2171,7 +2283,11 @@
     getOrderDailyStats,
     loadOrderLog,
     recordOrderLog,
-    clearOrderLog
+    clearOrderLog,
+    isValidReportUrl,
+    getReportSyncSettings,
+    fetchRemoteOrderLog,
+    clearRemoteOrderLog
   };
 
   init();
