@@ -198,7 +198,65 @@
       "available": true,
       "extras": [],
       "extrasRequired": 0
+    },
+    {
+      "id": "p_my4vv79y_l1n6",
+      "name": "سان سباستيان",
+      "description": "سان سباستيان معمولة من افضل أنواع جبن التشيز كيك مع صوص شوكولاته",
+      "note": "",
+      "price": 18,
+      "oldPrice": 0,
+      "category": "كيك",
+      "image": "images/p_my4vv79y_l1n6-69c13bfcae6a.jpg",
+      "available": false,
+      "extras": [
+        {
+          "id": "x_my4vtcx4_nfco",
+          "name": "فستق حلبي",
+          "price": 3.5,
+          "available": true
+        },
+        {
+          "id": "x_my4vtoc2_byzt",
+          "name": "لوتوس",
+          "price": 1,
+          "available": true
+        },
+        {
+          "id": "x_my4vtsou_tgc9",
+          "name": "بلوبري",
+          "price": 2,
+          "available": true
+        }
+      ],
+      "extrasRequired": 0
+    },
+    {
+      "id": "p_my4vy5l3_fzc6",
+      "name": "تريكولاد",
+      "description": "مصنوعة من طبقات الشوكولاته مع قاعدة من بسكوت الاوريو",
+      "note": "",
+      "price": 25,
+      "oldPrice": 0,
+      "category": "غربي",
+      "image": "images/p_my4vy5l3_fzc6-dcf062fba0d3.jpg",
+      "available": false,
+      "extras": [],
+      "extrasRequired": 0
+    },
+    {
+      "id": "p_my4w1o6x_0nj2",
+      "name": "تيراميسو",
+      "description": "تيراميسو مع طبقة في من بسكوت الليدي فنجر مغمس في القهوة مغطى بالكاكاو و القرفة",
+      "note": "",
+      "price": 28,
+      "oldPrice": 0,
+      "category": "غربي",
+      "image": "images/p_my4w1o6x_0nj2-b990daf90d96.jpg",
+      "available": false,
+      "extras": [],
+      "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798316213498
+  "updatedAt": 1798317991816
 }
