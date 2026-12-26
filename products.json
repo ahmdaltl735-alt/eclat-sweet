@@ -185,7 +185,20 @@
       "available": true,
       "extras": [],
       "extrasRequired": 0
+    },
+    {
+      "id": "p_my4v1az0_1g0i",
+      "name": "كرواسون",
+      "description": "كرواسون محشي  بالشوكولاته",
+      "note": "الطلب قبل بيوم",
+      "price": 6,
+      "oldPrice": 0,
+      "category": "مخبوزات",
+      "image": "images/p_my4v1az0_1g0i-e42235e9aab3.jpg",
+      "available": true,
+      "extras": [],
+      "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798316159580
+  "updatedAt": 1798316213498
 }
