@@ -259,5 +259,5 @@ window.DEFAULT_CATALOG = {
       "extrasRequired": 0
     }
   ],
-  "updatedAt": 1798569562646
+  "updatedAt": 1798572307439
 };
