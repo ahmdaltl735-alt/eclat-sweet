@@ -285,7 +285,9 @@ function doGet(e) {
           deliveryDate: String(get(4) || ''),
           source: String(get(5) || '')
         };
-      }).filter(function (item) { return /^\d{4}-\d{2}-\d{2}$/.test(item.day); });
+      }).filter(function (item) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(item.day) && item.source !== 'diag';
+      });
 
       return jsonOutput_({ ok: true, entries: entries }, callback);
     } finally {
