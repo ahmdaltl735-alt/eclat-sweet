@@ -27,6 +27,7 @@ window.APP_CONFIG = {
     publishToken: "matam.publish.token.v1",
     loyalty: "matam.loyalty.v1",
     orderLog: "matam.orders.v1",
+    orderLogLast: "matam.orderlog.last.v1",
     reportReadKey: "matam.report.readkey.v1"
   }
 };

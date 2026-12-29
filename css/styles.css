@@ -2547,6 +2547,9 @@ body.has-cart-bar .toasts { bottom: calc(88px + env(safe-area-inset-bottom)); }
 .report-table .delta-up { color: #2f7a4d; font-weight: 800; }
 .report-table .delta-down { color: #c2415f; font-weight: 800; }
 .report-table .delta-flat { color: var(--muted); font-weight: 700; }
+.report-order-delivery { display: block; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.report-order-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.report-order-actions .btn { min-height: 32px; padding: 5px 10px; font-size: 12px; }
 
 @media (max-width: 760px) {
   .report-stats { grid-template-columns: 1fr; }

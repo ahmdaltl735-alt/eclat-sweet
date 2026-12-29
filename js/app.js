@@ -572,6 +572,31 @@
     return saveOrderLog([]);
   }
 
+  function updateOrderLogEntry(id, patch) {
+    const key = String(id || "");
+    if (!key) return false;
+    const entries = loadOrderLog();
+    let changed = false;
+    const next = entries.map((entry) => {
+      if (String(entry.id) !== key) return entry;
+      const updated = normalizeOrderLogEntry(Object.assign({}, entry, patch || {}, { id: entry.id, at: entry.at }));
+      if (updated) changed = true;
+      return updated || entry;
+    });
+    if (changed) saveOrderLog(next);
+    return changed;
+  }
+
+  function deleteOrderLogEntry(id) {
+    const key = String(id || "");
+    if (!key) return false;
+    const entries = loadOrderLog();
+    const next = entries.filter((entry) => String(entry.id) !== key);
+    if (next.length === entries.length) return false;
+    saveOrderLog(next);
+    return true;
+  }
+
   function isValidReportUrl(value) {
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\/?$/.test(String(value || "").trim());
   }
@@ -596,6 +621,7 @@
         body: new URLSearchParams({
           action: "log",
           writeKey: sync.writeKey,
+          id: entry.id,
           day: entry.day,
           at: entry.at,
           total: String(entry.total || 0),
@@ -610,7 +636,7 @@
   }
 
   let reportJsonpSeq = 0;
-  function remoteReportRequest(url, readKey, action, callback) {
+  function remoteReportRequest(url, readKey, action, params, callback) {
     if (!isValidReportUrl(url) || !String(readKey || "").trim()) {
       return Promise.resolve(null);
     }
@@ -638,8 +664,17 @@
         cleanup();
         resolve(null);
       };
+      const query = new URLSearchParams({
+        action: action || "stats",
+        readKey: String(readKey).trim(),
+        callback: cbName,
+        _: String(Date.now())
+      });
+      Object.keys(params || {}).forEach((key) => {
+        if (params[key] !== undefined && params[key] !== null) query.set(key, String(params[key]));
+      });
       const sep = String(url).includes("?") ? "&" : "?";
-      script.src = `${url}${sep}action=${encodeURIComponent(action || "stats")}&readKey=${encodeURIComponent(String(readKey).trim())}&callback=${cbName}&_=${Date.now()}`;
+      script.src = `${url}${sep}${query.toString()}`;
       document.head.appendChild(script);
     });
   }
@@ -654,12 +689,31 @@
     return remoteReportRequest(url, readKey, "clear").then((data) => Boolean(data && data.ok));
   }
 
+  function editRemoteOrderLog(url, readKey, id, patch) {
+    return remoteReportRequest(url, readKey, "edit", Object.assign({ id }, patch || {}))
+      .then((data) => Boolean(data && data.ok));
+  }
+
+  function deleteRemoteOrderLog(url, readKey, id) {
+    return remoteReportRequest(url, readKey, "delete", { id })
+      .then((data) => Boolean(data && data.ok));
+  }
+
+  const RECORD_DEDUPE_MS = 10 * 60 * 1000;
   function recordOrderLog(summary) {
     const source = summary && typeof summary === "object" ? summary : {};
     const now = new Date();
     const today = toDateInputValue(now);
     const manualDay = /^\d{4}-\d{2}-\d{2}$/.test(String(source.day || "")) ? String(source.day) : "";
     const day = manualDay || today;
+    const dedupeKey = String(source.dedupeKey || "").trim();
+    if (dedupeKey) {
+      const last = storage.get(CFG.storage.orderLogLast, null);
+      if (last && typeof last === "object" && String(last.key || "") === dedupeKey
+        && now.getTime() - (Number(last.at) || 0) < RECORD_DEDUPE_MS) {
+        return null;
+      }
+    }
     const entry = normalizeOrderLogEntry({
       id: `o_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
       at: day === today ? now.toISOString() : `${day}T12:00:00.000Z`,
@@ -672,6 +726,7 @@
     const entries = loadOrderLog();
     entries.push(entry);
     saveOrderLog(entries);
+    if (dedupeKey) storage.set(CFG.storage.orderLogLast, { key: dedupeKey, at: now.getTime() });
     postRemoteOrderLog(entry);
     return entry;
   }
@@ -685,19 +740,35 @@
     ].join("|");
   }
 
+  /* الجدول المشترك هو المرجع عند وجوده، عشان تعديل/حذف طلب ما يرجع يظهر من نسخة محلية قديمة */
   function mergeOrderEntries(localList, remoteList) {
-    const seen = new Set();
-    const merged = [];
-    (Array.isArray(localList) ? localList : []).concat(Array.isArray(remoteList) ? remoteList : [])
-      .forEach((raw) => {
-        const entry = normalizeOrderLogEntry(raw);
-        if (!entry) return;
-        const key = orderEntrySignature(entry);
-        if (seen.has(key)) return;
-        seen.add(key);
-        merged.push(entry);
-      });
-    return merged;
+    const remote = [];
+    const seenIds = new Set();
+    const seenKeys = new Set();
+    (Array.isArray(remoteList) ? remoteList : []).forEach((raw) => {
+      const entry = normalizeOrderLogEntry(raw);
+      if (!entry) return;
+      const key = orderEntrySignature(entry);
+      if (seenIds.has(entry.id) || seenKeys.has(key)) return;
+      seenIds.add(entry.id);
+      seenKeys.add(key);
+      remote.push(entry);
+    });
+    (Array.isArray(localList) ? localList : []).forEach((raw) => {
+      const entry = normalizeOrderLogEntry(raw);
+      if (!entry) return;
+      const key = orderEntrySignature(entry);
+      if (seenIds.has(entry.id) || seenKeys.has(key)) return;
+      seenIds.add(entry.id);
+      seenKeys.add(key);
+      remote.push(entry);
+    });
+    return remote;
+  }
+
+  function getMergedOrderEntries(remoteEntries) {
+    return mergeOrderEntries(loadOrderLog(), remoteEntries)
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)) || String(b.id).localeCompare(String(a.id)));
   }
 
   function getOrderDailyStats(windowDays = 30, remoteEntries = null) {
@@ -1829,7 +1900,17 @@
     });
     saveCustomer(name, phone);
     const totalItems = items.reduce((sum, item) => sum + (Math.max(0, Math.floor(toNumber(item.qty, 0))) || 0), 0);
-    return { message, summary: { total: totals.total, count: totalItems, deliveryDate } };
+    const signature = JSON.stringify({
+      items: items.map((item) => [
+        item.product.id, item.qty, Boolean(item.isReward),
+        item.extras.map((extra) => [extra.id, extra.qty])
+      ]),
+      total: totals.total,
+      deliveryDate,
+      name,
+      phoneDigits
+    });
+    return { message, summary: { total: totals.total, count: totalItems, deliveryDate, dedupeKey: signature } };
   }
 
   function fallbackCopy(text) {
@@ -1896,6 +1977,9 @@
     const isMessenger = channel === "messenger";
     const url = isMessenger ? messengerLink(message) : waLink(message);
     state.currentOrder = { message, channel, summary: payload.summary || null };
+    if (payload.summary) {
+      recordOrderLog(payload.summary);
+    }
     if (isMessenger) {
       copyOrderText(message).then((copied) => {
         if (copied) toast("نسخنا تفاصيل الطلب — الصقها في ماسنجر إذا ما ظهرت", "success");
@@ -1915,11 +1999,9 @@
     showOrderSuccess(channel, Boolean(opened));
   }
 
-  /* يُستدعى مرة واحدة عند تأكيد الزبون أنه أرسل الطلب فعلاً،
-     حتى لا يُعَدّ الطلب نفسه أكثر من مرة عند إعادة الإرسال أو الرجوع. */
+  /* يُستدعى مرة واحدة عند تأكيد الزبون أنه أرسل الطلب فعلاً:
+     الطلب نفسه سُجّل لحظة الضغط على «إرسال»، وهنا يُحتسب الولاء وتُفرَّغ السلة فقط. */
   function finalizeSentOrder() {
-    const summary = state.currentOrder && state.currentOrder.summary ? state.currentOrder.summary : null;
-    recordOrderLog(summary || { total: cartSubtotal(), count: getCartItems().reduce((sum, item) => sum + item.qty, 0), deliveryDate: "" });
     const rewardCount = rewardLinesInCart();
     state.loyalty.orders += 1;
     if (rewardCount > 0) {
@@ -2281,13 +2363,18 @@
     renderAll,
     fetchPublishedCatalog,
     getOrderDailyStats,
+    getMergedOrderEntries,
     loadOrderLog,
     recordOrderLog,
+    updateOrderLogEntry,
+    deleteOrderLogEntry,
     clearOrderLog,
     isValidReportUrl,
     getReportSyncSettings,
     fetchRemoteOrderLog,
-    clearRemoteOrderLog
+    clearRemoteOrderLog,
+    editRemoteOrderLog,
+    deleteRemoteOrderLog
   };
 
   init();

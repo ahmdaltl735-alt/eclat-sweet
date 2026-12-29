@@ -39,7 +39,9 @@
       message: "",
       lastWarnAt: 0
     },
-    reportSync: { readKey: "" }
+    reportSync: { readKey: "" },
+    reportEntries: [],
+    editingOrderId: null
   };
 
   let reportRenderSeq = 0;
@@ -422,7 +424,7 @@
       if (seq !== reportRenderSeq) return;
       if (Array.isArray(fetched)) {
         remoteEntries = fetched;
-        setReportSyncStatus("✅ الربط مفعّل: الطلبات تُسجَّل تلقائياً من أي جهاز بعد تأكيد الإرسال.", "ready");
+        setReportSyncStatus("✅ الربط مفعّل: الطلبات تُسجَّل تلقائياً من أي جهاز أول ما تضغطي «إرسال الطلب».", "ready");
         if (clearShared) clearShared.hidden = false;
       } else {
         setReportSyncStatus("تعذّر قراءة الجدول الآن. تأكدي من الرابط ومفتاح العرض، أو من إعداد «أي شخص» عند النشر. تُعرض حالياً بيانات هذا الجهاز.", "error");
@@ -437,12 +439,23 @@
     }
 
     const mergedRemote = remoteEntries.concat(Array.isArray(extraEntries) ? extraEntries : []);
+    const entries = typeof Shop.getMergedOrderEntries === "function"
+      ? Shop.getMergedOrderEntries(mergedRemote)
+      : [];
+    state.reportEntries = entries;
     paintReports(typeof Shop.getOrderDailyStats === "function"
       ? Shop.getOrderDailyStats(30, mergedRemote)
-      : { days: [], best: null, totalRevenue: 0, totalOrders: 0 });
+      : { days: [], best: null, totalRevenue: 0, totalOrders: 0 }, entries);
   }
 
-  function paintReports(stats) {
+  function reportOrderTime(entry) {
+    const date = new Date(entry.at);
+    if (Number.isNaN(date.getTime())) return String(entry.day || "").replaceAll("-", "/");
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} — ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function paintReports(stats, entries) {
     const days = stats.days || [];
     const best = stats.best;
 
@@ -503,6 +516,26 @@
           </tr>`;
         }).join("");
       }
+    }
+
+    const ordersBody = $("#reportOrdersBody");
+    const ordersEmpty = $("#reportOrdersEmpty");
+    if (ordersBody) {
+      const list = (Array.isArray(entries) ? entries : []).slice(-150).reverse();
+      if (ordersEmpty) ordersEmpty.hidden = list.length > 0;
+      ordersBody.innerHTML = list.length
+        ? list.map((entry) => `<tr data-order-id="${escapeHtml(entry.id)}">
+            <td>${escapeHtml(reportOrderTime(entry))}<small class="report-order-delivery">${entry.deliveryDate ? `توصيل: ${escapeHtml(entry.deliveryDate.replaceAll("-", "/"))}` : ""}</small></td>
+            <td>${entry.count}</td>
+            <td>${escapeHtml(Shop.formatPrice(entry.total))}</td>
+            <td>
+              <div class="report-order-actions">
+                <button class="btn btn-outline btn-sm" type="button" data-order-edit="${escapeHtml(entry.id)}">تعديل</button>
+                <button class="btn btn-danger btn-sm" type="button" data-order-delete="${escapeHtml(entry.id)}">إلغاء</button>
+              </div>
+            </td>
+          </tr>`).join("")
+        : `<tr><td colspan="4" class="report-empty">ما في طلبات مسجّلة بعد.</td></tr>`;
     }
   }
 
@@ -1810,7 +1843,7 @@
   async function resetAll() {
     if (!window.confirm("سيتم حذف كل التعديلات المحلية والسلة وكلمة المرور المخصصة وإعدادات النشر ورمز GitHub من هذا الجهاز. هل أنت متأكد؟")) return;
     await Shop.removeCatalog();
-    ["cart", "password", "customerName", "publish", "publishToken", "loyalty", "orderLog", "reportReadKey"].forEach((key) => {
+    ["cart", "password", "customerName", "publish", "publishToken", "loyalty", "orderLog", "orderLogLast", "reportReadKey"].forEach((key) => {
       Shop.storage.remove(CFG.storage[key]);
     });
     try {
@@ -1822,6 +1855,34 @@
     clearPublishTimer();
     setSession(false);
     window.location.reload();
+  }
+
+  async function handleOrderEdit(id, patch) {
+    const sync = currentReportSync();
+    if (sync.url && sync.readKey && Shop.editRemoteOrderLog) {
+      const ok = await Shop.editRemoteOrderLog(sync.url, sync.readKey, id, patch);
+      if (!ok) {
+        Shop.toast("تعذّر تعديل الجدول المشترك. تأكدي من تحديث كود Google Apps Script ونشره من جديد، ومن مفتاح العرض.", "error");
+        return false;
+      }
+    }
+    if (Shop.updateOrderLogEntry) Shop.updateOrderLogEntry(id, patch);
+    await renderReports();
+    return true;
+  }
+
+  async function handleOrderDelete(id) {
+    const sync = currentReportSync();
+    if (sync.url && sync.readKey && Shop.deleteRemoteOrderLog) {
+      const ok = await Shop.deleteRemoteOrderLog(sync.url, sync.readKey, id);
+      if (!ok) {
+        Shop.toast("تعذّر حذف الطلب من الجدول المشترك. تأكدي من تحديث كود Google Apps Script ونشره من جديد، ومن مفتاح العرض.", "error");
+        return false;
+      }
+    }
+    if (Shop.deleteOrderLogEntry) Shop.deleteOrderLogEntry(id);
+    await renderReports();
+    Shop.toast("تم إلغاء الطلب وتحديث التقارير", "success");
   }
 
   /* ============================ الأحداث ============================ */
@@ -1939,6 +2000,55 @@
         if (typeof Shop.clearOrderLog === "function") Shop.clearOrderLog();
         renderReports([]);
         Shop.toast("مسحنا الجدول المشترك", "success");
+      });
+    }
+
+    const ordersBody = $("#reportOrdersBody");
+    if (ordersBody) {
+      ordersBody.addEventListener("click", (event) => {
+        const editBtn = event.target.closest("[data-order-edit]");
+        if (editBtn) {
+          const id = editBtn.dataset.orderEdit;
+          const entry = state.reportEntries.find((item) => String(item.id) === String(id));
+          if (!entry) return;
+          state.editingOrderId = id;
+          const dayNode = $("#editOrderDay");
+          const countNode = $("#editOrderCount");
+          const totalNode = $("#editOrderTotal");
+          if (dayNode) dayNode.value = entry.day;
+          if (countNode) countNode.value = String(entry.count);
+          if (totalNode) totalNode.value = String(entry.total);
+          Shop.openModal($("#orderEditModal"), totalNode);
+          return;
+        }
+        const deleteBtn = event.target.closest("[data-order-delete]");
+        if (deleteBtn) {
+          const id = deleteBtn.dataset.orderDelete;
+          if (!window.confirm("سيتم إلغاء هذا الطلب وحذفه من التقارير والجدول المشترك. متابعة؟")) return;
+          handleOrderDelete(id);
+        }
+      });
+    }
+
+    const orderEditForm = $("#orderEditForm");
+    if (orderEditForm) {
+      orderEditForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const id = state.editingOrderId;
+        if (!id) return;
+        const day = $("#editOrderDay").value;
+        const count = Math.floor(Number($("#editOrderCount").value) || 0);
+        const total = Number($("#editOrderTotal").value);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || count < 1 || count > 999 || !Number.isFinite(total) || total < 0) {
+          Shop.toast("تأكدي من التاريخ وعدد الطلبات والإجمالي", "error");
+          return;
+        }
+        const patch = { day, count, total: Math.round(total * 100) / 100 };
+        const ok = await handleOrderEdit(id, patch);
+        if (!ok) return;
+        Shop.closeModal($("#orderEditModal"));
+        state.editingOrderId = null;
+        Shop.toast("تم تعديل الطلب وتحديث التقارير", "success");
       });
     }
 

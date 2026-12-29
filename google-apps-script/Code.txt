@@ -14,6 +14,12 @@
   9. اضغطي «نشر»، ثم وافقي على الأذونات، وانسخي رابط «تطبيق الويب» (ينتهي بـ /exec).
   10. في موقع Èclat Sweet: لوحة المدير ← «التقارير» ← الصقي الرابط والمفتاحين ← «حفظ واختبار الربط».
 
+  ملاحظة لو كان عندك نشر قديم (وهذا مهم عشان ما ينقطع التسجيل):
+  قبل ما تستبدلي الكود، انسخي قيمة WRITE_KEY وقيمة READ_KEY من الكود القديم،
+  وحطّيهما مكان السطرين تحت (بدل الكلمات الافتراضية)، ثم اضغطي:
+  «نشر» ← «إدارة عمليات النشر» ← «تعديل» ← «إصدار جديد» (أو «نشر جديد»).
+  الرابط ومفتاح العرض يبقون كما هما، وما تحتاجي تعدّلي إعدادات الربط في الموقع.
+
   الجدول يُنشأ تلقائياً في Google Drive باسم «طلبات اكلات سويت» من أول طلب،
   ولا أحد يقدر يفتحه إلا صاحبة الحساب. لا تشاركي رابط الجدول ولا مفتاح العرض.
 */
@@ -21,16 +27,39 @@
 const SHEET_NAME = 'طلبات اكلات سويت';
 const WRITE_KEY = 'غيّري_مفتاح_التسجيل_1';
 const READ_KEY = 'غيّري_مفتاح_العرض_2';
+const HEADERS = ['التوقيت', 'اليوم', 'عدد الطلبات', 'الإجمالي', 'تاريخ التوصيل', 'المصدر', 'رقم الطلب'];
+const ID_COL = 7;
 
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create(SHEET_NAME);
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
-    sheet.appendRow(['التوقيت', 'اليوم', 'عدد الطلبات', 'الإجمالي', 'تاريخ التوصيل', 'المصدر']);
+    sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < ID_COL) {
+    sheet.getRange(1, sheet.getLastColumn() + 1, 1, ID_COL - sheet.getLastColumn())
+      .setValues([HEADERS.slice(sheet.getLastColumn())]);
   }
   return sheet;
+}
+
+/* يعطي كل صف قديم رقماً ثابتاً عشان يقدر يتعدّل أو يتحذف بدقة */
+function ensureRowIds_(sheet) {
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const ids = sheet.getRange(2, ID_COL, last - 1, 1).getValues().map(function (row) {
+    return String(row[0] || '').trim();
+  });
+  let changed = false;
+  for (let i = 0; i < ids.length; i++) {
+    if (!ids[i]) {
+      ids[i] = 'o_' + Utilities.getUuid().replace(/-/g, '');
+      changed = true;
+    }
+  }
+  if (changed) sheet.getRange(2, ID_COL, ids.length, 1).setValues(ids.map(function (id) { return [id]; }));
+  return ids;
 }
 
 function jsonOutput_(obj, callback) {
@@ -43,7 +72,13 @@ function jsonOutput_(obj, callback) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-/* يستقبل الطلبات المؤكدة من الموقع من أي جهاز */
+function cleanId_(value) {
+  const id = String(value || '').trim();
+  return /^[A-Za-z0-9_-]{4,60}$/.test(id)
+    ? id : 'o_' + Utilities.getUuid().replace(/-/g, '');
+}
+
+/* يستقبل الطلبات من الموقع من أي جهاز */
 function doPost(e) {
   try {
     let data = {};
@@ -71,52 +106,90 @@ function doPost(e) {
       ? String(data.deliveryDate) : '';
     const at = String(data.at || '').trim().slice(0, 40) || new Date().toISOString();
     const source = String(data.source || 'site').trim().slice(0, 20);
+    const id = cleanId_(data.id);
 
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      getSheet_().appendRow([at, day, count, total, deliveryDate, source]);
+      getSheet_().appendRow([at, day, count, total, deliveryDate, source, id]);
     } finally {
       lock.releaseLock();
     }
-    return jsonOutput_({ ok: true });
+    return jsonOutput_({ ok: true, id: id });
   } catch (error) {
     return jsonOutput_({ ok: false, error: String(error && error.message ? error.message : error) });
   }
 }
 
-/* يُرجع السجل للوحة المدير فقط (بمفتاح العرض)، ويدعم JSONP عشان يشتغل من أي متصفح */
+/* للوحة المدير فقط (بمفتاح العرض): قراءة + تعديل + حذف + مسح، مع JSONP */
 function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const callback = String(params.callback || '');
   try {
-    const params = (e && e.parameter) || {};
-    const callback = String(params.callback || '');
     if (String(params.readKey || '').trim() !== READ_KEY) {
       return jsonOutput_({ ok: false, error: 'مفتاح العرض غير صحيح' }, callback);
     }
 
-    if (String(params.action || 'stats') === 'clear') {
+    const action = String(params.action || 'stats');
+    const lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
       const sheet = getSheet_();
+      const ids = ensureRowIds_(sheet);
       const last = sheet.getLastRow();
-      if (last > 1) sheet.deleteRows(2, last - 1);
-      return jsonOutput_({ ok: true }, callback);
+
+      if (action === 'clear') {
+        if (last > 1) sheet.deleteRows(2, last - 1);
+        return jsonOutput_({ ok: true }, callback);
+      }
+
+      if (action === 'edit' || action === 'delete') {
+        const targetId = String(params.id || '').trim();
+        const index = ids.indexOf(targetId);
+        if (index < 0) return jsonOutput_({ ok: false, error: 'الطلب غير موجود' }, callback);
+        const rowNumber = index + 2;
+
+        if (action === 'delete') {
+          sheet.deleteRow(rowNumber);
+          return jsonOutput_({ ok: true }, callback);
+        }
+
+        const row = sheet.getRange(rowNumber, 1, 1, 7).getValues()[0];
+        const day = String(params.day || '').trim();
+        if (day) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+            return jsonOutput_({ ok: false, error: 'التاريخ غير صحيح' }, callback);
+          }
+          row[1] = day;
+        }
+        if (params.count !== undefined && params.count !== '') {
+          row[2] = Math.max(0, Math.min(999, Math.floor(Number(params.count) || 0)));
+        }
+        if (params.total !== undefined && params.total !== '') {
+          row[3] = Math.round((Number(params.total) || 0) * 100) / 100;
+        }
+        sheet.getRange(rowNumber, 1, 1, 7).setValues([row]);
+        return jsonOutput_({ ok: true }, callback);
+      }
+
+      const values = last > 1 ? sheet.getRange(2, 1, last - 1, 7).getValues() : [];
+      const entries = values.map(function (row, index) {
+        return {
+          id: String(row[6] || ids[index] || ''),
+          at: String(row[0] || ''),
+          day: String(row[1] || ''),
+          count: Math.max(0, Math.floor(Number(row[2]) || 0)),
+          total: Math.round((Number(row[3]) || 0) * 100) / 100,
+          deliveryDate: String(row[4] || ''),
+          source: String(row[5] || '')
+        };
+      }).filter(function (item) { return /^\d{4}-\d{2}-\d{2}$/.test(item.day); });
+
+      return jsonOutput_({ ok: true, entries: entries }, callback);
+    } finally {
+      lock.releaseLock();
     }
-
-    const sheet = getSheet_();
-    const last = sheet.getLastRow();
-    const values = last > 1 ? sheet.getRange(2, 1, last - 1, 6).getValues() : [];
-    const entries = values.map(function (row) {
-      return {
-        at: String(row[0] || ''),
-        day: String(row[1] || ''),
-        count: Math.max(0, Math.floor(Number(row[2]) || 0)),
-        total: Math.round((Number(row[3]) || 0) * 100) / 100,
-        deliveryDate: String(row[4] || ''),
-        source: String(row[5] || '')
-      };
-    }).filter(function (item) { return /^\d{4}-\d{2}-\d{2}$/.test(item.day); });
-
-    return jsonOutput_({ ok: true, entries: entries }, callback);
   } catch (error) {
-    return jsonOutput_({ ok: false, error: String(error && error.message ? error.message : error) }, String(params.callback || ''));
+    return jsonOutput_({ ok: false, error: String(error && error.message ? error.message : error) }, callback);
   }
 }
