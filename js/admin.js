@@ -424,7 +424,13 @@
       if (seq !== reportRenderSeq) return;
       if (Array.isArray(fetched)) {
         remoteEntries = fetched;
-        setReportSyncStatus("✅ الربط مفعّل: الطلبات تُسجَّل تلقائياً من أي جهاز أول ما تضغطي «إرسال الطلب».", "ready");
+        let suffix = "";
+        if (Shop.fetchRemoteReportInfo) {
+          const info = await Shop.fetchRemoteReportInfo(sync.url, sync.readKey);
+          if (seq !== reportRenderSeq) return;
+          if (info) suffix = ` · الجدول الفعّال: ${info.sheetName || "طلبات اكلات سويت"} (${Number(info.rows) || 0} صفوف)`;
+        }
+        setReportSyncStatus("✅ الربط مفعّل: الطلبات تُسجَّل تلقائياً من أي جهاز أول ما تضغطي «إرسال الطلب»." + suffix, "ready");
         if (clearShared) clearShared.hidden = false;
       } else {
         setReportSyncStatus("تعذّر قراءة الجدول الآن. تأكدي من الرابط ومفتاح العرض، أو من إعداد «أي شخص» عند النشر. تُعرض حالياً بيانات هذا الجهاز.", "error");

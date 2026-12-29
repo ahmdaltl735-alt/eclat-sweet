@@ -634,7 +634,7 @@
         })
       })
         .then((response) => response.ok ? response.json() : null)
-        .then((data) => Boolean(data && data.ok))
+        .then((data) => Boolean(data && data.ok && data.id))
         .catch(() => false)
         .finally(() => { if (timer) window.clearTimeout(timer); });
     } catch (error) {
@@ -689,6 +689,12 @@
   function fetchRemoteOrderLog(url, readKey) {
     return remoteReportRequest(url, readKey, "stats").then((data) =>
       data && Array.isArray(data.entries) ? data.entries : null
+    );
+  }
+
+  function fetchRemoteReportInfo(url, readKey) {
+    return remoteReportRequest(url, readKey, "info").then((data) =>
+      data && data.ok && Number.isFinite(Number(data.rows)) ? data : null
     );
   }
 
@@ -2389,6 +2395,7 @@
     isValidReportUrl,
     getReportSyncSettings,
     fetchRemoteOrderLog,
+    fetchRemoteReportInfo,
     clearRemoteOrderLog,
     editRemoteOrderLog,
     deleteRemoteOrderLog

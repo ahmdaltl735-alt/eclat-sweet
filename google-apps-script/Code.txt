@@ -3,22 +3,17 @@
 
   خطوات الإعداد مرة واحدة فقط (بالعربي البسيط):
   1. افتحي https://script.google.com وسجّلي الدخول بحساب Google نفسه اللي تستخدمينه.
-  2. اضغطي «مشروع جديد» (New project).
+  2. افتحي المشروع القديم اللي فيه الكود (مو مشروع جديد) عشان يبقى الرابط نفسه.
   3. احذفي الكود الموجود، والصقي هذا الملف كاملاً مكانه.
-  4. بدّلي المفتاحين في السطرين تحت بكلمتين مختلفتين من اختيارك
-     (مثلاً: eclat_write_7482 و eclat_read_3915) — اكتبيهما في مفكرة لأنك بتحتاجينهما في لوحة المدير.
-  5. اضغطي أيقونة «نشر» (Deploy) ← «نشر جديد» (New deployment).
-  6. تحت «اختر نوع النشر» اختاري «تطبيق ويب» (Web app).
-  7. «التنفيذ باسم» اختاري: «أنا» (Me).
-  8. «من لديه حق الوصول» اختاري: «أي شخص» (Anyone) — لازم كذا عشان الموقع يقدر يسجّل الطلبات.
-  9. اضغطي «نشر»، ثم وافقي على الأذونات، وانسخي رابط «تطبيق الويب» (ينتهي بـ /exec).
-  10. في موقع Èclat Sweet: لوحة المدير ← «التقارير» ← الصقي الرابط والمفتاحين ← «حفظ واختبار الربط».
+  4. بدّلي المفتاحين في السطرين تحت بنفس المفتاحين القديمين عندك:
+     WRITE_KEY = المفتاح الموجود في إعدادات الربط بالموقع (ahmad20011228)
+     READ_KEY  = مفتاح العرض المحفوظ في لوحة المدير ← التقارير
+  5. اضغطي «حفظ»، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل (✏️) ← «إصدار جديد» ← «نشر».
+     خلّي «من لديه حق الوصول: أي شخص» ووافقي على الأذونات. الرابط ما بيتغيّر.
 
-  ملاحظة لو كان عندك نشر قديم (وهذا مهم عشان ما ينقطع التسجيل):
-  قبل ما تستبدلي الكود، انسخي قيمة WRITE_KEY وقيمة READ_KEY من الكود القديم،
-  وحطّيهما مكان السطرين تحت (بدل الكلمات الافتراضية)، ثم اضغطي:
-  «نشر» ← «إدارة عمليات النشر» ← «تعديل» ← «إصدار جديد» (أو «نشر جديد»).
-  الرابط ومفتاح العرض يبقون كما هما، وما تحتاجي تعدّلي إعدادات الربط في الموقع.
+  مهم: هذا الكود يثبّت جدولاً واحداً في Drive ويستخدمه دائماً (ما ينشئ جدولاً جديداً
+  مع كل طلب)، ويصلح الجداول القديمة اللي تنتهي عند «المصدر» بإضافة عمود «رقم الطلب»،
+  ويشتغل حتى لو غيّرتِ ترتيب الأعمدة بيدك.
 
   الجدول يُنشأ تلقائياً في Google Drive باسم «طلبات اكلات سويت» من أول طلب،
   ولا أحد يقدر يفتحه إلا صاحبة الحساب. لا تشاركي رابط الجدول ولا مفتاح العرض.
@@ -28,27 +23,97 @@ const SHEET_NAME = 'طلبات اكلات سويت';
 const WRITE_KEY = 'غيّري_مفتاح_التسجيل_1';
 const READ_KEY = 'غيّري_مفتاح_العرض_2';
 const HEADERS = ['التوقيت', 'اليوم', 'عدد الطلبات', 'الإجمالي', 'تاريخ التوصيل', 'المصدر', 'رقم الطلب'];
-const ID_COL = 7;
+const PROP_SHEET_ID = 'ECLAT_SHEET_ID';
 
+/* يثبّت معرّف الجدول في إعدادات المشروع عشان كل الأجهزة تكتب بنفس الجدول */
+function getSpreadsheet_() {
+  const props = PropertiesService.getScriptProperties();
+  const savedId = String(props.getProperty(PROP_SHEET_ID) || '').trim();
+  if (savedId) {
+    try {
+      return SpreadsheetApp.openById(savedId);
+    } catch (error) {
+      /* الجدول حُذف أو صلاحيته تغيّرت، نبحث عنه من جديد */
+    }
+  }
+
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) {
+    props.setProperty(PROP_SHEET_ID, active.getId());
+    return active;
+  }
+
+  /* استرجاع أفضل جدول موجود بنفس الاسم بدل إنشاء جدول جديد في كل مرة */
+  try {
+    const files = DriveApp.getFilesByName(SHEET_NAME);
+    let best = null;
+    let bestScore = -1;
+    let checked = 0;
+    while (files.hasNext() && checked < 30) {
+      checked++;
+      try {
+        const ss = SpreadsheetApp.openById(files.next().getId());
+        const sheet = ss.getSheetByName(SHEET_NAME);
+        if (!sheet) continue;
+        const width = Math.min(20, Math.max(1, sheet.getLastColumn()));
+        const head = String(sheet.getRange(1, 1, 1, width).getValues()[0].join('|'));
+        let score = sheet.getLastRow() * 10;
+        HEADERS.forEach(function (name) { if (head.indexOf(name) >= 0) score += 100; });
+        if (score > bestScore) {
+          bestScore = score;
+          best = ss;
+        }
+      } catch (error) {
+        /* نتجاوز أي ملف ما نقدر نفتحه */
+      }
+    }
+    if (best) {
+      props.setProperty(PROP_SHEET_ID, best.getId());
+      return best;
+    }
+  } catch (error) {
+    /* لو DriveApp غير متاح، ننشئ جدولاً واحداً ونثبّته */
+  }
+
+  const created = SpreadsheetApp.create(SHEET_NAME);
+  props.setProperty(PROP_SHEET_ID, created.getId());
+  return created;
+}
+
+/* يرجّع الجدول وأعمدته حسب أسماء العناوين (يتحمل ترتيب الأعمدة أو نقصها) */
 function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create(SHEET_NAME);
+  const ss = getSpreadsheet_();
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
-  } else if (sheet.getLastColumn() < ID_COL) {
-    sheet.getRange(1, sheet.getLastColumn() + 1, 1, ID_COL - sheet.getLastColumn())
-      .setValues([HEADERS.slice(sheet.getLastColumn())]);
   }
-  return sheet;
+
+  let width = Math.max(1, sheet.getLastColumn());
+  const headerRow = sheet.getRange(1, 1, 1, width).getValues()[0]
+    .map(function (v) { return String(v || '').trim(); });
+  const cols = [];
+  for (let i = 0; i < HEADERS.length; i++) {
+    const pos = headerRow.indexOf(HEADERS[i]);
+    if (pos >= 0) {
+      cols.push(pos + 1);
+    } else {
+      width += 1;
+      sheet.getRange(1, width, 1, 1).setValue(HEADERS[i]);
+      headerRow[width - 1] = HEADERS[i];
+      cols.push(width);
+    }
+  }
+  return { ss: ss, sheet: sheet, cols: cols, width: width };
 }
 
 /* يعطي كل صف قديم رقماً ثابتاً عشان يقدر يتعدّل أو يتحذف بدقة */
-function ensureRowIds_(sheet) {
+function ensureRowIds_(sheet, cols) {
   const last = sheet.getLastRow();
   if (last < 2) return [];
-  const ids = sheet.getRange(2, ID_COL, last - 1, 1).getValues().map(function (row) {
+  const idCol = cols[6];
+  const ids = sheet.getRange(2, idCol, last - 1, 1).getValues().map(function (row) {
     return String(row[0] || '').trim();
   });
   let changed = false;
@@ -58,8 +123,14 @@ function ensureRowIds_(sheet) {
       changed = true;
     }
   }
-  if (changed) sheet.getRange(2, ID_COL, ids.length, 1).setValues(ids.map(function (id) { return [id]; }));
+  if (changed) sheet.getRange(2, idCol, ids.length, 1).setValues(ids.map(function (id) { return [id]; }));
   return ids;
+}
+
+function appendOrder_(sheet, cols, width, values) {
+  const row = new Array(width).fill('');
+  for (let i = 0; i < HEADERS.length; i++) row[cols[i] - 1] = values[i];
+  sheet.getRange(sheet.getLastRow() + 1, 1, 1, width).setValues([row]);
 }
 
 function jsonOutput_(obj, callback) {
@@ -111,7 +182,8 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      getSheet_().appendRow([at, day, count, total, deliveryDate, source, id]);
+      const ctx = getSheet_();
+      appendOrder_(ctx.sheet, ctx.cols, ctx.width, [at, day, count, total, deliveryDate, source, id]);
     } finally {
       lock.releaseLock();
     }
@@ -121,7 +193,7 @@ function doPost(e) {
   }
 }
 
-/* للوحة المدير فقط (بمفتاح العرض): قراءة + تعديل + حذف + مسح، مع JSONP */
+/* للوحة المدير فقط (بمفتاح العرض): قراءة + تعديل + حذف + مسح + معرفة الجدول الفعّال، مع JSONP */
 function doGet(e) {
   const params = (e && e.parameter) || {};
   const callback = String(params.callback || '');
@@ -134,9 +206,40 @@ function doGet(e) {
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
     try {
-      const sheet = getSheet_();
-      const ids = ensureRowIds_(sheet);
+      if (action === 'bind') {
+        const sheetId = String(params.sheetId || '').trim();
+        if (!/^[A-Za-z0-9_-]{10,}$/.test(sheetId)) {
+          return jsonOutput_({ ok: false, error: 'معرّف الجدول غير صحيح' }, callback);
+        }
+        const ss = SpreadsheetApp.openById(sheetId);
+        PropertiesService.getScriptProperties().setProperty(PROP_SHEET_ID, ss.getId());
+        const ctx = getSheet_();
+        return jsonOutput_({
+          ok: true,
+          sheetId: ss.getId(),
+          sheetName: ctx.sheet.getName(),
+          url: ss.getUrl(),
+          rows: Math.max(0, ctx.sheet.getLastRow() - 1)
+        }, callback);
+      }
+
+      const ctx = getSheet_();
+      const sheet = ctx.sheet;
+      const cols = ctx.cols;
+      const width = ctx.width;
+      const ids = ensureRowIds_(sheet, cols);
       const last = sheet.getLastRow();
+
+      if (action === 'info') {
+        return jsonOutput_({
+          ok: true,
+          sheetId: ctx.ss.getId(),
+          sheetName: sheet.getName(),
+          url: ctx.ss.getUrl(),
+          rows: Math.max(0, last - 1),
+          columns: width
+        }, callback);
+      }
 
       if (action === 'clear') {
         if (last > 1) sheet.deleteRows(2, last - 1);
@@ -154,34 +257,33 @@ function doGet(e) {
           return jsonOutput_({ ok: true }, callback);
         }
 
-        const row = sheet.getRange(rowNumber, 1, 1, 7).getValues()[0];
         const day = String(params.day || '').trim();
         if (day) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) {
             return jsonOutput_({ ok: false, error: 'التاريخ غير صحيح' }, callback);
           }
-          row[1] = day;
+          sheet.getRange(rowNumber, cols[1], 1, 1).setValue(day);
         }
         if (params.count !== undefined && params.count !== '') {
-          row[2] = Math.max(0, Math.min(999, Math.floor(Number(params.count) || 0)));
+          sheet.getRange(rowNumber, cols[2], 1, 1).setValue(Math.max(0, Math.min(999, Math.floor(Number(params.count) || 0))));
         }
         if (params.total !== undefined && params.total !== '') {
-          row[3] = Math.round((Number(params.total) || 0) * 100) / 100;
+          sheet.getRange(rowNumber, cols[3], 1, 1).setValue(Math.round((Number(params.total) || 0) * 100) / 100);
         }
-        sheet.getRange(rowNumber, 1, 1, 7).setValues([row]);
         return jsonOutput_({ ok: true }, callback);
       }
 
-      const values = last > 1 ? sheet.getRange(2, 1, last - 1, 7).getValues() : [];
+      const values = last > 1 ? sheet.getRange(2, 1, last - 1, width).getValues() : [];
       const entries = values.map(function (row, index) {
+        const get = (i) => row[cols[i] - 1];
         return {
-          id: String(row[6] || ids[index] || ''),
-          at: String(row[0] || ''),
-          day: String(row[1] || ''),
-          count: Math.max(0, Math.floor(Number(row[2]) || 0)),
-          total: Math.round((Number(row[3]) || 0) * 100) / 100,
-          deliveryDate: String(row[4] || ''),
-          source: String(row[5] || '')
+          id: String(get(6) || ids[index] || ''),
+          at: String(get(0) || ''),
+          day: String(get(1) || ''),
+          count: Math.max(0, Math.floor(Number(get(2)) || 0)),
+          total: Math.round((Number(get(3)) || 0) * 100) / 100,
+          deliveryDate: String(get(4) || ''),
+          source: String(get(5) || '')
         };
       }).filter(function (item) { return /^\d{4}-\d{2}-\d{2}$/.test(item.day); });
 
