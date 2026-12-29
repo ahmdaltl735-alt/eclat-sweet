@@ -610,14 +610,17 @@
     };
   }
 
-  /* إرسال الطلب المؤكد إلى الجدول المشترك (من أي جهاز) دون تعطيل إتمام الطلب */
+  /* إرسال الطلب المؤكد إلى الجدول المشترك (من أي جهاز) مع قراءة نتيجة التسجيل */
   function postRemoteOrderLog(entry) {
     const sync = getReportSyncSettings();
     if (!sync.url || !sync.writeKey || !entry) return Promise.resolve(false);
     try {
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = controller ? window.setTimeout(() => controller.abort(), 12000) : null;
       return fetch(sync.url, {
         method: "POST",
-        mode: "no-cors",
+        mode: "cors",
+        signal: controller ? controller.signal : undefined,
         body: new URLSearchParams({
           action: "log",
           writeKey: sync.writeKey,
@@ -629,7 +632,11 @@
           deliveryDate: entry.deliveryDate || "",
           source: "site"
         })
-      }).then(() => true).catch(() => false);
+      })
+        .then((response) => response.ok ? response.json() : null)
+        .then((data) => Boolean(data && data.ok))
+        .catch(() => false)
+        .finally(() => { if (timer) window.clearTimeout(timer); });
     } catch (error) {
       return Promise.resolve(false);
     }
@@ -700,7 +707,7 @@
   }
 
   const RECORD_DEDUPE_MS = 10 * 60 * 1000;
-  function recordOrderLog(summary) {
+  function recordOrderLog(summary, onRemoteResult) {
     const source = summary && typeof summary === "object" ? summary : {};
     const now = new Date();
     const today = toDateInputValue(now);
@@ -727,7 +734,9 @@
     entries.push(entry);
     saveOrderLog(entries);
     if (dedupeKey) storage.set(CFG.storage.orderLogLast, { key: dedupeKey, at: now.getTime() });
-    postRemoteOrderLog(entry);
+    postRemoteOrderLog(entry).then((ok) => {
+      if (typeof onRemoteResult === "function") onRemoteResult(ok);
+    });
     return entry;
   }
 
@@ -1978,7 +1987,15 @@
     const url = isMessenger ? messengerLink(message) : waLink(message);
     state.currentOrder = { message, channel, summary: payload.summary || null };
     if (payload.summary) {
-      recordOrderLog(payload.summary);
+      const sync = getReportSyncSettings();
+      recordOrderLog(payload.summary, (ok) => {
+        if (!sync.url || !sync.writeKey) return;
+        toast(
+          ok ? "تم تسجيل طلبك في التقارير ✅" : "تعذّر تسجيل الطلب بالجدول المشترك — أبلغي صاحبة المتجر",
+          ok ? "success" : "error",
+          3800
+        );
+      });
     }
     if (isMessenger) {
       copyOrderText(message).then((copied) => {
