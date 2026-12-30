@@ -1,22 +1,19 @@
 /*
   Èclat Sweet — سجل الطلبات التلقائي (Google Sheets + Apps Script)
 
-  خطوات الإعداد مرة واحدة فقط (بالعربي البسيط):
-  1. افتحي https://script.google.com وسجّلي الدخول بحساب Google نفسه اللي تستخدمينه.
-  2. افتحي المشروع القديم اللي فيه الكود (مو مشروع جديد) عشان يبقى الرابط نفسه.
-  3. احذفي الكود الموجود، والصقي هذا الملف كاملاً مكانه.
-  4. بدّلي المفتاحين في السطرين تحت بنفس المفتاحين القديمين عندك:
-     WRITE_KEY = المفتاح الموجود في إعدادات الربط بالموقع (ahmad20011228)
-     READ_KEY  = مفتاح العرض المحفوظ في لوحة المدير ← التقارير
-  5. اضغطي «حفظ»، ثم «نشر» ← «إدارة عمليات النشر» ← تعديل (✏️) ← «إصدار جديد» ← «نشر».
-     خلّي «من لديه حق الوصول: أي شخص» ووافقي على الأذونات. الرابط ما بيتغيّر.
+  إعداد مشروع جديد من الصفر (بالعربي البسيط):
+  1. افتحي https://script.google.com وسجّلي الدخول بحساب Google نفسه اللي تستخدمينه، واضغطي «مشروع جديد».
+  2. احذفي الكود الموجود، والصقي هذا الملف كاملاً مكانه.
+  3. بدّلي المفتاحين في السطرين تحت (مثلاً: ahmad20011228 و كلمة عرض مختلفة من اختيارك)
+     واحفظيهما في مكان آمن؛ مفتاح العرض تدخلينه في لوحة المدير ← التقارير.
+  4. اضغطي «حفظ»، ثم «نشر» ← «نشر جديد».
+  5. «اختر نوع النشر»: تطبيق ويب (Web app) · «التنفيذ باسم»: أنا (Me) · «من لديه حق الوصول»: أي شخص (Anyone).
+  6. اضغطي «نشر» ووافقي على الأذونات، وانسخي رابط «تطبيق الويب» (ينتهي بـ /exec).
+  7. في موقع Èclat Sweet: لوحة المدير ← «التقارير» ← الصقي الرابط والمفتاحين ← «حفظ واختبار الربط» ← «نشر الآن».
 
-  مهم: هذا الكود يثبّت جدولاً واحداً في Drive ويستخدمه دائماً (ما ينشئ جدولاً جديداً
-  مع كل طلب)، ويصلح الجداول القديمة اللي تنتهي عند «المصدر» بإضافة عمود «رقم الطلب»،
-  ويشتغل حتى لو غيّرتِ ترتيب الأعمدة بيدك.
-
-  الجدول يُنشأ تلقائياً في Google Drive باسم «طلبات اكلات سويت» من أول طلب،
-  ولا أحد يقدر يفتحه إلا صاحبة الحساب. لا تشاركي رابط الجدول ولا مفتاح العرض.
+  مهم: هذا الكود ينشئ جدولاً واحداً جديداً باسم «طلبات اكلات سويت» ويُثبّته في إعدادات
+  المشروع، فما ينشئ جداول مكررة مع كل طلب وما يقرأ أي جداول قديمة من Drive.
+  الجدول خاص بحسابك فقط؛ لا تشاركي رابط الجدول ولا مفتاح العرض.
 */
 
 const SHEET_NAME = 'طلبات اكلات سويت';
@@ -25,7 +22,7 @@ const READ_KEY = 'غيّري_مفتاح_العرض_2';
 const HEADERS = ['التوقيت', 'اليوم', 'عدد الطلبات', 'الإجمالي', 'تاريخ التوصيل', 'المصدر', 'رقم الطلب'];
 const PROP_SHEET_ID = 'ECLAT_SHEET_ID';
 
-/* يثبّت معرّف الجدول في إعدادات المشروع عشان كل الأجهزة تكتب بنفس الجدول */
+/* يثبّت جدولاً واحداً في إعدادات المشروع عشان كل الأجهزة تكتب بنفس الجدول */
 function getSpreadsheet_() {
   const props = PropertiesService.getScriptProperties();
   const savedId = String(props.getProperty(PROP_SHEET_ID) || '').trim();
@@ -33,7 +30,7 @@ function getSpreadsheet_() {
     try {
       return SpreadsheetApp.openById(savedId);
     } catch (error) {
-      /* الجدول حُذف أو صلاحيته تغيّرت، نبحث عنه من جديد */
+      /* الجدول حُذف أو صلاحيته تغيّرت، ننشئ جدولاً جديداً ونثبّته */
     }
   }
 
@@ -41,38 +38,6 @@ function getSpreadsheet_() {
   if (active) {
     props.setProperty(PROP_SHEET_ID, active.getId());
     return active;
-  }
-
-  /* استرجاع أفضل جدول موجود بنفس الاسم بدل إنشاء جدول جديد في كل مرة */
-  try {
-    const files = DriveApp.getFilesByName(SHEET_NAME);
-    let best = null;
-    let bestScore = -1;
-    let checked = 0;
-    while (files.hasNext() && checked < 30) {
-      checked++;
-      try {
-        const ss = SpreadsheetApp.openById(files.next().getId());
-        const sheet = ss.getSheetByName(SHEET_NAME);
-        if (!sheet) continue;
-        const width = Math.min(20, Math.max(1, sheet.getLastColumn()));
-        const head = String(sheet.getRange(1, 1, 1, width).getValues()[0].join('|'));
-        let score = sheet.getLastRow() * 10;
-        HEADERS.forEach(function (name) { if (head.indexOf(name) >= 0) score += 100; });
-        if (score > bestScore) {
-          bestScore = score;
-          best = ss;
-        }
-      } catch (error) {
-        /* نتجاوز أي ملف ما نقدر نفتحه */
-      }
-    }
-    if (best) {
-      props.setProperty(PROP_SHEET_ID, best.getId());
-      return best;
-    }
-  } catch (error) {
-    /* لو DriveApp غير متاح، ننشئ جدولاً واحداً ونثبّته */
   }
 
   const created = SpreadsheetApp.create(SHEET_NAME);
@@ -211,15 +176,15 @@ function doGet(e) {
         if (!/^[A-Za-z0-9_-]{10,}$/.test(sheetId)) {
           return jsonOutput_({ ok: false, error: 'معرّف الجدول غير صحيح' }, callback);
         }
-        const ss = SpreadsheetApp.openById(sheetId);
-        PropertiesService.getScriptProperties().setProperty(PROP_SHEET_ID, ss.getId());
-        const ctx = getSheet_();
+        const target = SpreadsheetApp.openById(sheetId);
+        PropertiesService.getScriptProperties().setProperty(PROP_SHEET_ID, target.getId());
+        const bound = getSheet_();
         return jsonOutput_({
           ok: true,
-          sheetId: ss.getId(),
-          sheetName: ctx.sheet.getName(),
-          url: ss.getUrl(),
-          rows: Math.max(0, ctx.sheet.getLastRow() - 1)
+          sheetId: target.getId(),
+          sheetName: bound.sheet.getName(),
+          url: target.getUrl(),
+          rows: Math.max(0, bound.sheet.getLastRow() - 1)
         }, callback);
       }
 

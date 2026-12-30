@@ -9,7 +9,7 @@ window.DEFAULT_CATALOG = {
     "hours": "يومياً من 10 صباحاً حتى 12 مساءً",
     "note": "الأسعار شاملة الضريبة · رسوم التوصيل تُضاف عند اختيار التوصيل",
     "reportSync": {
-      "url": "https://script.google.com/macros/s/AKfycbzfRW0UW3SxJrL_hgmSHvLMkPu4hDkt26YLoAP3fh0-35la37JnAAqg74wTAKAF9aMC3A/exec",
+      "url": "https://script.google.com/macros/s/AKfycby9ZqwZsytoh1bMRzvJ1_Xs7Ze1pnshipPQpqgznpBlxPzGPuvyou1x7Gf1o3npknHBOA/exec",
       "writeKey": "ahmad20011228"
     }
   },
